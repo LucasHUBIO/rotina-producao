@@ -34,7 +34,9 @@ header.brandbar .wrap{display:flex;justify-content:space-between;align-items:cen
 .hero p{font-style:italic;color:#4b3f00;font-size:.92rem;line-height:1.35}
 .hero .st{align-self:flex-start;margin-top:6px;font-size:.74rem;font-weight:700;background:var(--brand);color:#fff;border:1px solid var(--brand);border-radius:999px;padding:3px 10px}
 @media(max-width:380px){.doc{display:none}}
-.hr2{display:flex;align-items:center;gap:12px}.gear{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--brand);border:1px solid #e3ebe8;flex:none}.gear[aria-pressed="true"]{background:var(--yel);border-color:var(--yel-2)}
+.sbar{max-width:760px;margin:10px auto 0;padding:10px 14px;background:var(--warn-bg);color:var(--warn);border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.85rem;font-weight:600}.sbar[hidden]{display:none}
+.gear{position:relative}#sdot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;border:2px solid #fff}
+.hr2{display:flex;align-items:center;gap:12px}.gear{all:unset;position:relative;cursor:pointer;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--brand);border:1px solid #e3ebe8;flex:none}.gear[aria-pressed="true"]{background:var(--yel);border-color:var(--yel-2)}
 .gear:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(86px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -118,6 +120,7 @@ label.btn,a.btn{display:block;text-decoration:none}
 <header class="brandbar"><div class="wrap"><div class="logo" aria-label="HB Bio – Hubio Agro"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1f8a5c"/><circle cx="20" cy="20" r="13" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="4.2 3.2" stroke-linecap="round"/><circle cx="20" cy="20" r="7.2" fill="#fff"/><circle cx="20" cy="20" r="3.4" fill="#1f8a5c"/></svg><span><b>HB Bio</b><small>HUBIO AGRO</small></span></div>
 <div class="hr2"><div class="doc"><b id="docb">CONTROLE DE TEMPERATURA</b><small id="docs">Produção · Salas de germinação</small></div><button class="gear" id="gear" type="button" aria-label="Dados e backup" title="Dados e backup">⚙</button></div></div></header>
 <section class="hero"><div class="wrap"><span class="eb">HB BIO · ROTINA DE PRODUÇÃO</span><h1 id="ttl">Registrar temperatura</h1><p id="sub"></p><span class="st" id="stat"></span></div></section>
+<div class="sbar" id="sbar" hidden><span>A conexão com a Microsoft expirou. Seus registros estão guardados neste celular.</span><button class="btn sm" id="sbarb" type="button">Reconectar</button></div>
 <main id="view"></main>
 <nav class="tabs" role="tablist">
 <button data-t="reg" role="tab"><span>🌡</span>Temperatura</button>
@@ -158,9 +161,9 @@ var FER={"2026-09-07":"Independência","2026-10-12":"N. Sra. Aparecida","2026-11
 var PREV_DIA=14,PREV_CEPAS=["IF","IBCB66","1420","TV"];
 var DOW=["dom","seg","ter","qua","qui","sex","sáb"];
 var DB,mem=false;
-function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
+function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.tomb=DB.tomb||[];DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
   DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=[];DB.chk=[];DB.cobs=[];save(true);}
-function save(silent){DB.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));mem=false;}catch(e){mem=true;if(!silent)toast("Não foi possível salvar no aparelho. Exporte um backup.");}stat();}
+function save(silent){if(silent&&silent.sync){SNAP=snapTake();}else if(typeof stampChanges==="function"&&DB)stampChanges();DB.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));mem=false;}catch(e){mem=true;if(!silent)toast("Não foi possível salvar no aparelho. Exporte um backup.");}stat();}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function md(s){return Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));}
@@ -241,10 +244,10 @@ function viewer(l,list,i){var el=document.getElementById("viewer"),cur=null,conf
     el.innerHTML='<div class="vt"><div><b>'+esc(fcap(l,f))+'</b><small>'+dow(f.d)+' '+dmy(f.d)+(f.h?' · '+esc(f.h):'')+' · '+(i+1)+' de '+list.length+'</small>'+(f.o?'<small>'+esc(f.o)+'</small>':'')+'</div><button class="btn sm" id="vx" type="button" aria-label="Fechar">✕</button></div>'+
      '<div class="vi"><img id="vimg" alt="Foto da matriz '+esc(fcap(l,f))+'" src="'+(TURL[f.id]||"")+'"></div>'+
      '<div class="vb">'+(list.length>1?'<button class="btn" id="vp" type="button">‹ Anterior</button><button class="btn" id="vn" type="button">Próxima ›</button>':'')+'<button class="btn" id="vs" type="button">Compartilhar</button>'+(conf?'<button class="btn dan" id="vdy" type="button">Confirmar: apagar</button><button class="btn" id="vdn" type="button">Não</button>':'<button class="btn dan" id="vd" type="button">Apagar</button>')+'</div>';
-    fget(f.id).then(function(r){if(r&&r.blob&&list[i]===f){cur=URL.createObjectURL(r.blob);var im=document.getElementById("vimg");if(im)im.src=cur;}});
+    fullBlob(f.id).then(function(bl){if(bl&&list[i]===f){cur=URL.createObjectURL(bl);var im=document.getElementById("vimg");if(im)im.src=cur;}});
     document.getElementById("vx").onclick=close;
     var vp=document.getElementById("vp");if(vp){vp.onclick=function(){i=(i-1+list.length)%list.length;conf=false;show();};document.getElementById("vn").onclick=function(){i=(i+1)%list.length;conf=false;show();};}
-    document.getElementById("vs").onclick=function(){fget(f.id).then(function(r){if(!r)return;var name="matriz-lote-"+String(l.lote).replace(/\W+/g,"_")+"-D"+Dday(l,f.d)+"-"+f.d+".jpg";shareBlob(name,r.blob,fcap(l,f)+" · "+dmy(f.d));});};
+    document.getElementById("vs").onclick=function(){fullBlob(f.id).then(function(bl){if(!bl)return;var r={blob:bl};var name="matriz-lote-"+String(l.lote).replace(/\W+/g,"_")+"-D"+Dday(l,f.d)+"-"+f.d+".jpg";shareBlob(name,r.blob,fcap(l,f)+" · "+dmy(f.d));});};
     var vd=document.getElementById("vd");if(vd)vd.onclick=function(){conf=true;show();};
     var vdn=document.getElementById("vdn");if(vdn)vdn.onclick=function(){conf=false;show();};
     var vdy=document.getElementById("vdy");if(vdy)vdy.onclick=function(){dropFotos(function(x){return x.id===f.id;});save();list.splice(i,1);toast("Foto apagada.");if(!list.length){close();}else{i=Math.min(i,list.length-1);conf=false;show();}render();};}
@@ -511,6 +514,127 @@ function buildPDF(a,b,rows,opt){var P=window.PDFLib,rgb=P.rgb,one=a===b,per=one?
     T("HB Bio · Rotina de Produção · Temperatura das salas e observações do checklist · "+per,M,M,6.8,R,C.mut);T("Página "+(k+1)+" de "+pg.length,W-M,M,6.8,R,C.mut,"r");});
   doc.setTitle(safe("Relatório de temperatura · "+per));doc.setAuthor(safe(me()||"HB Bio"));doc.setCreator("HB Bio · Rotina de Produção");doc.setProducer("HB Bio · Rotina de Produção");
   return doc.save();});});}
+// ---------- Conta Microsoft (e-mail corporativo) e sincronização pela pasta do OneDrive ----------
+var MS={client:"a629a256-4295-43d0-a259-3dd720d5f88a",tenant:"df6429a8-9c76-493c-b61b-c1f2b87147e2",scope:"openid profile offline_access User.Read Files.ReadWrite.All",
+  folder:"HB Bio - Rotina de Produção",auth:"https://login.microsoftonline.com/",graph:"https://graph.microsoft.com/v1.0"};
+var SK="hbbio-sync",COLS=["lots","readings","fotos","pedidos","mobs","chk","cobs"],SNAP=null,syncing=null,syncT=null;
+function ssGet(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch(e){return {};}}
+function ssSet(){try{localStorage.setItem(SK,JSON.stringify(SY));}catch(e){}}
+var SY=ssGet();if(!SY.dev){SY.dev="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);ssSet();}SY.upl=SY.upl||{};SY.et=SY.et||{};
+var SLOG=[];try{SLOG=JSON.parse(localStorage.getItem(SK+"-log"))||[];}catch(e){}
+function slog(m){SLOG.unshift(new Date().toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · "+m);if(SLOG.length>80)SLOG.length=80;try{localStorage.setItem(SK+"-log",JSON.stringify(SLOG));}catch(e){}}
+function linked(){return !!(SY.user&&SY.fld);}
+function redir(){return location.origin+location.pathname.replace(/index\.html$/,"");}
+function b64u(buf){var s="",b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return b64u(a);}
+function msLogin(hint){if(!window.crypto||!crypto.subtle){toast("Abra o app pelo endereço https para entrar.");return;}
+  var v=rnd(48),s=rnd(16);crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)).then(function(h){
+    try{localStorage.setItem(SK+"-pkce",JSON.stringify({v:v,s:s,tab:tab}));}catch(e){}
+    var q={client_id:MS.client,response_type:"code",redirect_uri:redir(),response_mode:"fragment",scope:MS.scope,state:s,code_challenge:b64u(h),code_challenge_method:"S256"};
+    if(hint)q.login_hint=hint;else q.prompt="select_account";
+    slog("Abrindo login da Microsoft…");location.assign(MS.auth+MS.tenant+"/oauth2/v2.0/authorize?"+new URLSearchParams(q).toString());});}
+function tokenReq(extra){var p={client_id:MS.client,scope:MS.scope};for(var k in extra)p[k]=extra[k];
+  return fetch(MS.auth+MS.tenant+"/oauth2/v2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(p).toString()})
+   .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error||("HTTP "+r.status))+(j.error_description?" – "+String(j.error_description).split(/\r?\n/)[0]:""));
+     SY.tok={at:j.access_token,rt:j.refresh_token||(SY.tok&&SY.tok.rt),exp:Date.now()+((j.expires_in||3600)-120)*1000};SY.need=false;ssSet();return SY.tok.at;});});}
+function msHandleRedirect(){var h=location.hash||"";if(!/[#&](code|error)=/.test(h))return Promise.resolve(false);
+  var p=new URLSearchParams(h.slice(1)),pk={};try{pk=JSON.parse(localStorage.getItem(SK+"-pkce"))||{};}catch(e){}
+  try{history.replaceState(null,"",redir());}catch(e){}
+  if(pk.tab)tab=pk.tab;
+  if(p.get("error")){SY.err="Login: "+(p.get("error_description")||p.get("error")).split(/\r?\n/)[0];ssSet();slog(SY.err);return Promise.resolve(true);}
+  if(!pk.v||p.get("state")!==pk.s){SY.err="Login: resposta não reconhecida. Tente entrar de novo.";ssSet();slog(SY.err);return Promise.resolve(true);}
+  return tokenReq({grant_type:"authorization_code",code:p.get("code"),code_verifier:pk.v,redirect_uri:redir()})
+   .then(function(){try{localStorage.removeItem(SK+"-pkce");}catch(e){}return gget("/me?$select=displayName,mail,userPrincipalName");})
+   .then(function(u){SY.user={name:u.displayName||"",mail:u.mail||u.userPrincipalName||""};SY.err=null;ssSet();if(SY.user.name)setMe(SY.user.name.split(" ")[0]);slog("Entrou como "+SY.user.name+" ("+SY.user.mail+")");return true;})
+   .catch(function(e){SY.err="Login: "+e.message;ssSet();slog(SY.err);return true;});}
+function token(){if(SY.tok&&SY.tok.at&&Date.now()<SY.tok.exp)return Promise.resolve(SY.tok.at);
+  if(SY.tok&&SY.tok.rt)return tokenReq({grant_type:"refresh_token",refresh_token:SY.tok.rt}).catch(function(e){SY.tok=null;SY.need=true;ssSet();slog("Sessão expirou: "+e.message);throw new Error("RECONECTAR");});
+  SY.need=true;ssSet();return Promise.reject(new Error("RECONECTAR"));}
+function graph(method,path,body,ctype){return token().then(function(t){var h={Authorization:"Bearer "+t},b=body;
+  if(body instanceof Blob)h["Content-Type"]=body.type||"application/octet-stream";else if(body!=null){h["Content-Type"]=ctype||"application/json";if(typeof body!=="string")b=JSON.stringify(body);}
+  return fetch(path.indexOf("https:")===0?path:MS.graph+path,{method:method,headers:h,body:b==null?undefined:b}).then(function(r){if(r.status===204)return null;
+    return r.text().then(function(tx){var j=null;try{j=tx?JSON.parse(tx):null;}catch(e){}
+      if(!r.ok){var er=new Error(j&&j.error?(j.error.code+": "+j.error.message):"HTTP "+r.status);er.status=r.status;throw er;}return j;});});});}
+function gget(p){return graph("GET",p);}
+function seg(p){return p.split("/").map(encodeURIComponent).join("/");}
+function fp(path){return "/drives/"+SY.fld.drive+"/items/"+SY.fld.id+":/"+seg(path)+":";}
+function setFld(it,own){var r=it.remoteItem||it;SY.fld={drive:r.parentReference.driveId,id:r.id,name:it.name||r.name,own:own,web:r.webUrl||it.webUrl||""};SY.et={};SY.full=true;ssSet();slog("Pasta: "+SY.fld.name+(own?" (no meu OneDrive)":" (compartilhada comigo)"));
+  return Promise.all(["dispositivos","fotos"].map(function(n){return gget(fp(n)).catch(function(e){if(e.status!==404)throw e;return graph("POST","/drives/"+SY.fld.drive+"/items/"+SY.fld.id+"/children",{name:n,folder:{},"@microsoft.graph.conflictBehavior":"replace"});});}));}
+function fldOwn(){return gget("/me/drive/root:/"+encodeURIComponent(MS.folder)).catch(function(e){if(e.status!==404)throw e;slog("Criando a pasta no seu OneDrive…");return graph("POST","/me/drive/root/children",{name:MS.folder,folder:{},"@microsoft.graph.conflictBehavior":"fail"});}).then(function(it){return setFld(it,true);});}
+function fldShared(){return gget("/me/drive/sharedWithMe").then(function(j){var f=(j.value||[]).filter(function(x){var r=x.remoteItem||{};return x.name===MS.folder&&(r.folder||x.folder);})[0];
+  if(!f)throw new Error("A pasta \""+MS.folder+"\" não apareceu em Compartilhados comigo. Confira se o dono compartilhou com o seu e-mail, ou cole o link da pasta.");return setFld(f,false);});}
+function fldLink(url){var enc="u!"+btoa(unescape(encodeURIComponent(url.trim()))).replace(/=+$/,"").replace(/\//g,"_").replace(/\+/g,"-");
+  return gget("/shares/"+enc+"/driveItem").then(function(it){if(!it.folder)throw new Error("Esse link não é de uma pasta.");return setFld(it,false);});}
+// marca o que mudou neste celular (data/hora de cada registro) para juntar com os outros sem perder nada
+function sig(r){var o={},k;for(k in r)if(k!=="up")o[k]=r[k];return JSON.stringify(o);}
+function snapTake(){var m={};COLS.forEach(function(c){(DB[c]||[]).forEach(function(r){m[c+"|"+r.id]=sig(r);});});return m;}
+function stampChanges(){if(!SNAP){SNAP=snapTake();return;}var now=Date.now(),seen={},ch=false;DB.tomb=DB.tomb||[];var tm={};DB.tomb.forEach(function(t){tm[t.k]=t;});
+  COLS.forEach(function(c){(DB[c]||[]).forEach(function(r){var k=c+"|"+r.id,s=sig(r);seen[k]=1;if(SNAP[k]===undefined){if(!r.up)r.up=now;ch=true;}else if(SNAP[k]!==s){r.up=now;ch=true;}});});
+  Object.keys(SNAP).forEach(function(k){if(!seen[k]){tm[k]={k:k,up:now};ch=true;}});
+  DB.tomb=Object.keys(tm).map(function(k){return tm[k];});SNAP=snapTake();if(ch&&SY.user&&SY.fld){SY.dirty=true;ssSet();schedSync(5000);}}
+function mergeIn(R){var ch=0,tm={};DB.tomb=DB.tomb||[];DB.tomb.forEach(function(t){tm[t.k]=t;});(R.tomb||[]).forEach(function(t){if(!tm[t.k]||tm[t.k].up<t.up){tm[t.k]=t;}});DB.tomb=Object.keys(tm).map(function(k){return tm[k];});
+  var gone=[];COLS.forEach(function(c){var L=DB[c]=DB[c]||[],ix={};L.forEach(function(r,i){ix[r.id]=i;});
+    (R[c]||[]).forEach(function(r){var i=ix[r.id];if(i==null){var t=tm[c+"|"+r.id];if(t&&t.up>=(r.up||0))return;L.push(r);ix[r.id]=L.length-1;ch++;}else if((r.up||0)>(L[i].up||0)){L[i]=r;ch++;}});
+    var keep=L.filter(function(r){var t=tm[c+"|"+r.id];if(t&&t.up>=(r.up||0)){if(c==="fotos")gone.push(r.id);return false;}return true;});if(keep.length!==L.length){ch+=L.length-keep.length;DB[c]=keep;}});
+  if(gone.length)fdelIds(gone).catch(function(){});return ch;}
+function fkeys(){return ftx("readonly",function(s){return s.getAllKeys();}).catch(function(){return [];});}
+function typing(){var a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);}
+function schedSync(ms){clearTimeout(syncT);syncT=setTimeout(function(){syncNow();},ms||1000);}
+function syncNow(){if(syncing)return syncing;if(!linked()||SY.need){syncUI();return Promise.resolve();}if(!navigator.onLine){syncUI();return Promise.resolve();}
+  syncUI(true);var changed=0;
+  syncing=pull().then(function(n){changed=n;return pushFotos();}).then(pushSnap).then(pullThumbs).then(function(){SY.last=Date.now();SY.err=null;SY.full=false;ssSet();})
+   .catch(function(e){if(/RECONECTAR/.test(e.message)){SY.need=true;SY.err="A conexão com a Microsoft expirou. Toque em Reconectar.";}else SY.err=e.message;ssSet();slog("Erro: "+e.message);})
+   .then(function(){syncing=null;syncUI();if(changed&&!typing()&&document.getElementById("viewer").hidden)render();else if(tab==="dados"&&!typing())render();});return syncing;}
+function pull(){return gget(fp("dispositivos")+"/children?$top=500").then(function(j){var L=(j.value||[]).filter(function(x){return /\.json$/.test(x.name)&&(SY.full||x.name!==SY.dev+".json");}),tot=0;SY.peers=SY.peers||{};
+  return L.reduce(function(pr,x){return pr.then(function(){if(SY.et[x.name]===x.eTag)return;var u=x["@microsoft.graph.downloadUrl"];
+    return (u?fetch(u).then(function(r){if(!r.ok)throw new Error("download "+r.status);return r.json();}):graph("GET","/drives/"+SY.fld.drive+"/items/"+x.id+"/content"))
+     .then(function(f){var n=mergeIn((f&&f.data)||{});tot+=n;SY.et[x.name]=x.eTag;if(x.name!==SY.dev+".json")SY.peers[x.name]={u:(f.user&&f.user.name)||"?",at:f.at};if(n)slog("Recebido de "+((f.user&&f.user.name)||x.name)+": "+n+" alterações");});});},Promise.resolve())
+   .then(function(){if(tot){save({sync:true});}ssSet();return tot;});});}
+function pushSnap(){if(!SY.dirty&&SY.pushed)return;var o={v:1,device:SY.dev,user:SY.user,at:new Date().toISOString(),data:{}};COLS.concat(["tomb"]).forEach(function(c){o.data[c]=DB[c]||[];});
+  return graph("PUT",fp("dispositivos/"+SY.dev+".json")+"/content",JSON.stringify(o),"application/json").then(function(it){SY.dirty=false;SY.pushed=true;if(it&&it.eTag)SY.et[SY.dev+".json"]=it.eTag;ssSet();slog("Enviado: "+DB.lots.length+" lotes, "+DB.readings.length+" leituras, "+(DB.pedidos||[]).length+" pedidos");});}
+function pendFotos(){return (DB.fotos||[]).filter(function(f){return !SY.upl[f.id];});}
+function pushFotos(){var L=pendFotos().slice(0,15),n=0;return L.reduce(function(pr,f){return pr.then(function(){return fget(f.id).then(function(r){if(!r||!r.blob){if(r&&r.remote)SY.upl[f.id]=1;return;}
+    return graph("PUT",fp("fotos/"+f.id+".jpg")+"/content",r.blob).then(function(){return graph("PUT",fp("fotos/"+f.id+"_t.jpg")+"/content",r.th);})
+     .then(function(){SY.upl[f.id]=1;n++;ssSet();return fput({id:f.id,th:r.th,remote:true});});});});},Promise.resolve()).then(function(){if(n)slog("Fotos enviadas: "+n+" (a foto grande saiu do celular; ficou a miniatura)");});}
+function pullThumbs(){return fkeys().then(function(keys){var have={};keys.forEach(function(k){have[k]=1;});var miss=(DB.fotos||[]).filter(function(f){return !have[f.id];}).slice(0,25),n=0;
+  return miss.reduce(function(pr,f){return pr.then(function(){return gget(fp("fotos/"+f.id+"_t.jpg")).then(function(it){return fetch(it["@microsoft.graph.downloadUrl"]);}).then(function(r){return r.blob();})
+    .then(function(b){SY.upl[f.id]=1;n++;return fput({id:f.id,th:b,remote:true});}).catch(function(e){if(e.status!==404)throw e;});});},Promise.resolve()).then(function(){ssSet();if(n){slog("Miniaturas recebidas: "+n);if(!typing()&&(tab==="lotes"))render();}});});}
+function fullBlob(id){return fget(id).then(function(r){if(r&&r.blob)return r.blob;if(!linked())return r?r.th:null;if(!navigator.onLine)return r?r.th:null;
+  return gget(fp("fotos/"+id+".jpg")).then(function(it){return fetch(it["@microsoft.graph.downloadUrl"]);}).then(function(x){return x.blob();}).catch(function(){return r?r.th:null;});});}
+function syncUI(busy){var g=document.getElementById("gear");if(!g)return;var d=document.getElementById("sdot");if(!d){d=document.createElement("i");d.id="sdot";g.appendChild(d);}
+  var col=!linked()?"":SY.need||SY.err?"var(--warn)":busy?"#3b82f6":(SY.dirty||pendFotos().length||!navigator.onLine)?"var(--yel-2)":"var(--brand-2)";d.style.background=col;d.hidden=!col;
+  var b=document.getElementById("sbar");if(b){b.hidden=!(SY.user&&SY.need);}}
+function msCard(){var pf=pendFotos().length;
+  if(!SY.user)return '<div class="card" style="border-color:var(--brand-2)"><h3>Conta Microsoft</h3><p class="small muted">Entre com o seu e-mail corporativo para juntar os dados de todos os celulares numa pasta compartilhada do OneDrive. Sem internet o app continua funcionando e envia depois.</p>'+
+    (SY.err?'<div class="msg err">'+esc(SY.err)+'</div>':'')+'<button class="btn pri" id="msin" type="button">Entrar com a conta Microsoft</button></div>';
+  if(!SY.fld)return '<div class="card" style="border-color:var(--brand-2)"><h3>Conta Microsoft</h3><p class="small">Conectado como <b>'+esc(SY.user.name)+'</b> <span class="muted">('+esc(SY.user.mail)+')</span></p>'+
+    '<p class="small muted">Agora escolha a pasta onde os dados ficam guardados:</p>'+(SY.err?'<div class="msg err">'+esc(SY.err)+'</div>':'')+
+    '<button class="btn pri" id="msown" type="button">Sou o dono: usar a pasta no meu OneDrive</button><button class="btn" id="msshr" type="button">Usar a pasta compartilhada comigo</button>'+
+    '<label class="f">…ou cole o link da pasta (enviado pelo dono)<input id="mslk" placeholder="https://…sharepoint.com/…"></label><button class="btn" id="mslkb" type="button">Usar este link</button><div id="msm"></div>'+
+    '<button class="btn sm" id="msout" type="button">Sair da conta</button></div>';
+  var peers=Object.keys(SY.peers||{}).map(function(k){var p=SY.peers[k];return esc(p.u)+(p.at?' ('+new Date(p.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+')':'');});
+  return '<div class="card" style="border-color:var(--brand-2)"><h3>Conta Microsoft e sincronização</h3>'+
+   '<p class="small">Conectado como <b>'+esc(SY.user.name)+'</b> <span class="muted">('+esc(SY.user.mail)+')</span></p>'+
+   '<p class="small muted">Pasta: <b>'+esc(SY.fld.name)+'</b> '+(SY.fld.own?'(no seu OneDrive)':'(compartilhada com você)')+(SY.fld.web?' · <a href="'+esc(SY.fld.web)+'" target="_blank" rel="noopener">abrir no OneDrive</a>':'')+'</p>'+
+   (SY.need?'<div class="msg err">A conexão com a Microsoft expirou. Os registros continuam guardados neste celular. <button class="btn sm" id="msre" type="button">Reconectar</button></div>':SY.err?'<div class="msg err">'+esc(SY.err)+'</div>':'')+
+   '<div class="stats"><div><div class="k">Última sincronização</div><div class="v" style="font-size:.95rem">'+(SY.last?new Date(SY.last).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"–")+'</div></div>'+
+   '<div><div class="k">A enviar</div><div class="v" style="font-size:.95rem">'+(SY.dirty?'dados':'–')+(pf?' · '+pf+(pf===1?' foto':' fotos'):'')+'</div></div></div>'+
+   (peers.length?'<p class="small muted">Outros celulares: '+peers.join(" · ")+'</p>':'')+
+   '<div class="row2"><button class="btn pri" id="mssy" type="button" style="font-size:.95rem;padding:11px">Sincronizar agora</button><button class="btn" id="mslog" type="button">'+(st.slog?'Ocultar':'Ver')+' diagnóstico</button></div>'+
+   (st.slog?'<pre class="small" style="white-space:pre-wrap;background:var(--sunk);border-radius:8px;padding:10px;max-height:260px;overflow:auto;font-family:var(--fm);font-size:.72rem">'+esc(SLOG.join("\n")||"–")+'</pre>':'')+
+   '<div class="row2"><button class="btn sm" id="msfl" type="button">Trocar de pasta</button><button class="btn sm" id="msout" type="button">Sair da conta</button></div></div>';}
+function bindMs(){function on(id,f){var e=document.getElementById(id);if(e)e.onclick=f;}
+  function run(btn,p){var m=document.getElementById("msm");if(btn){btn.disabled=true;}SY.err=null;ssSet();p.then(function(){toast("Pasta conectada. Sincronizando…");render();return syncNow();}).catch(function(e){SY.err=e.message;ssSet();slog("Erro: "+e.message);render();});}
+  on("msin",function(){msLogin();});on("msre",function(){msLogin(SY.user&&SY.user.mail);});
+  on("msown",function(){run(this,fldOwn());});on("msshr",function(){run(this,fldShared());});
+  on("mslkb",function(){var v=document.getElementById("mslk").value;if(!v.trim()){toast("Cole o link da pasta.");return;}run(this,fldLink(v));});
+  on("mssy",function(){var b=this;b.disabled=true;b.textContent="Sincronizando…";syncNow().then(function(){render();toast(SY.err?"Não foi possível sincronizar.":"Sincronizado.");});});
+  on("mslog",function(){st.slog=!st.slog;render();});
+  on("msfl",function(){SY.fld=null;SY.et={};ssSet();render();});
+  on("msout",function(){SY.user=null;SY.tok=null;SY.fld=null;SY.et={};SY.need=false;SY.err=null;ssSet();slog("Saiu da conta");render();syncUI();});}
+window.addEventListener("online",function(){syncUI();schedSync(1500);});window.addEventListener("offline",function(){syncUI();});
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")schedSync(800);});
+setInterval(function(){if(document.visibilityState==="visible")syncNow();},120000);
 // ---------- navegação ----------
 var view=document.getElementById("view"),tab="reg",st={sel:null,detail:null,form:null,q:"",fc:"",fo:"open",del:null,rd:null,rh:null,pend:[]};
 function go(t){tab=t;st.del=null;st.mdel=null;st.mdec=null;st.ndel=null;st.cdel=null;var DOC={mat:["MATERIAIS E EPIs","Pedidos semanais · Solicitação"],chk:["CHECKLIST DIÁRIO","Rotina de registros da produção"],rel:["RELATÓRIO","Temperatura das salas · PDF"],dados:["DADOS E BACKUP","Todos os módulos"]};var dc=DOC[t]||["CONTROLE DE TEMPERATURA","Produção · Salas de germinação"];document.getElementById("docb").textContent=dc[0];document.getElementById("docs").textContent=dc[1];document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t?"true":"false");});
@@ -682,11 +806,11 @@ function shareBlob(name,blob,title){try{var f=new File([blob],name,{type:blob.ty
 function b64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(r.error);};r.readAsDataURL(blob);});}
 function unb64(s){var p=s.split(","),bin=atob(p[1]),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(p[0].match(/:(.*?);/)||[0,"image/jpeg"])[1]});}
 function backupText(withPh){var o=JSON.parse(JSON.stringify(DB));if(!withPh){o.fotos=[];return Promise.resolve(JSON.stringify(o));}o.fotosData={};
-  return Promise.all((DB.fotos||[]).map(function(f){return fget(f.id).then(function(r){if(!r)return;return Promise.all([b64(r.blob),b64(r.th)]).then(function(a){o.fotosData[f.id]={img:a[0],th:a[1]};});});})).then(function(){o.fotos=o.fotos.filter(function(f){return o.fotosData[f.id];});return JSON.stringify(o);});}
+  return Promise.all((DB.fotos||[]).map(function(f){return fget(f.id).then(function(r){if(!r)return;return Promise.all([b64(r.blob||r.th),b64(r.th)]).then(function(a){o.fotosData[f.id]={img:a[0],th:a[1]};});});})).then(function(){o.fotos=o.fotos.filter(function(f){return o.fotosData[f.id];});return JSON.stringify(o);});}
 function csvq(s){return '"'+String(s==null?"":s).replace(/"/g,'""')+'"';}
 function vDados(){
   var man=DB.readings.filter(function(r){return r.f==="manual";}).length;
-  view.innerHTML='<div class="card"><h2>Os dados ficam só neste celular</h2><p class="small muted">O app funciona sem internet. Lotes e leituras ficam guardados no navegador deste aparelho.'+(mem?' <b style="color:var(--warn)">Este navegador não está deixando salvar: exporte o backup antes de fechar.</b>':'')+'</p>'+
+  view.innerHTML=msCard()+'<div class="card"><h2>'+(linked()?'Dados neste celular':'Os dados ficam só neste celular')+'</h2><p class="small muted">O app funciona sem internet. '+(linked()?'Tudo fica guardado neste aparelho e é enviado para a pasta do OneDrive quando houver internet.':'Lotes e leituras ficam guardados no navegador deste aparelho.')+(mem?' <b style="color:var(--warn)">Este navegador não está deixando salvar: exporte o backup antes de fechar.</b>':'')+'</p>'+
    '<div class="stats"><div><div class="k">Lotes</div><div class="v">'+DB.lots.length+'</div></div><div><div class="k">Em acomp.</div><div class="v">'+DB.lots.filter(open).length+'</div></div><div><div class="k">Leituras</div><div class="v">'+DB.readings.length+'</div></div><div><div class="k">Fotos</div><div class="v">'+(DB.fotos||[]).length+'</div></div></div>'+
    '<p class="small muted">'+man+' leituras registradas no celular · <span id="esp">calculando espaço usado…</span></p>'+
    '<p class="small muted">Último salvamento: '+(DB.saved?new Date(DB.saved).toLocaleString("pt-BR"):"–")+'</p></div>'+
@@ -696,6 +820,7 @@ function vDados(){
    '<div class="card"><h3>Carregar backup</h3><p class="small muted">Junta o backup com o que já está no celular, sem duplicar lotes, leituras ou fotos.</p><input type="file" id="fi" accept=".json,application/json"><div id="fim"></div></div>'+
    '<div class="card"><h3>Recomeçar</h3><div id="rz"><button class="btn dan" id="rb" type="button">Apagar dados deste celular</button></div><p class="small muted">Apaga as leituras, lotes e fotos registrados neste celular. Materiais, checklist e observações são mantidos. Exporte o backup antes.</p></div>';
   var stamp=today();
+  bindMs();
   try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){var el=document.getElementById("esp");if(el)el.textContent="espaço usado: "+(e.usage/1048576).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB";});else document.getElementById("esp").textContent="";}catch(e){}
   [["bj",true],["bj2",false]].forEach(function(x){document.getElementById(x[0]).onclick=function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Gerando backup…";
     backupText(x[1]).then(function(txt){b.disabled=false;b.textContent=t;share("hbbio-rotina-producao-backup-"+(x[1]?"":"sem-fotos-")+stamp+".json",txt,"application/json");}).catch(function(){b.disabled=false;b.textContent=t;toast("Não foi possível gerar o backup.");});};});
@@ -729,9 +854,11 @@ function vDados(){
        .then(function(){save();m.innerHTML='<div class="msg ok">Backup carregado: '+nl+' lotes, '+nr+' leituras, '+nf.length+' fotos e '+npd+' pedidos de materiais novos.</div>';})
        .catch(function(){save();m.innerHTML='<div class="msg err">Lotes e leituras carregados, mas algumas fotos não couberam neste aparelho.</div>';});}catch(err){m.innerHTML='<div class="msg err">Este arquivo não é um backup do app.</div>';}};rd.readAsText(f);};
   document.getElementById("rb").onclick=function(){document.getElementById("rz").innerHTML='<div class="confirm">Apagar tudo o que foi registrado neste celular? <button class="btn sm dan" id="ry" type="button">Apagar</button><button class="btn sm" id="rn" type="button">Cancelar</button></div>';
-    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){dropFotos(function(){return true;});var keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;save();toast("Dados de temperatura restaurados.");vDados();};};
+    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){if(linked()){fdelIds((DB.fotos||[]).map(function(f){return f.id;})).catch(function(){});DB={v:2,lots:[],readings:[],fotos:[],pedidos:[],mobs:[],chk:[],cobs:[],tomb:[]};save({sync:true});SY.et={};SY.full=true;SY.upl={};ssSet();toast("Dados apagados deste celular. Baixando de novo da pasta…");vDados();syncNow();return;}dropFotos(function(){return true;});var keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;save();toast("Dados de temperatura restaurados.");vDados();};};
 }
-load();stat();go("reg");
+load();SNAP=snapTake();stat();
+document.getElementById("sbarb").onclick=function(){msLogin(SY.user&&SY.user.mail);};
+msHandleRedirect().then(function(back){var t=tab||"reg";if(back&&SY.user&&!SY.fld)t="dados";go(t);syncUI();if(back)render();if(linked())schedSync(back?300:1500);});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){});}
 })();
 </script>
