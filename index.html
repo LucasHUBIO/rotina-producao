@@ -36,6 +36,7 @@ header.brandbar .wrap{display:flex;justify-content:space-between;align-items:cen
 @media(max-width:380px){.doc{display:none}}
 .sbar{max-width:760px;margin:10px auto 0;padding:10px 14px;background:var(--warn-bg);color:var(--warn);border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.85rem;font-weight:600}.sbar[hidden]{display:none}
 .gear{position:relative}#sdot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;border:2px solid #fff}
+.pmr{background:var(--sunk);border-radius:8px;padding:9px 11px}.pmr select{background:var(--surface)}
 .hr2{display:flex;align-items:center;gap:12px}.gear{all:unset;position:relative;cursor:pointer;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--brand);border:1px solid #e3ebe8;flex:none}.gear[aria-pressed="true"]{background:var(--yel);border-color:var(--yel-2)}
 .gear:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(86px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
@@ -161,8 +162,8 @@ var FER={"2026-09-07":"Independência","2026-10-12":"N. Sra. Aparecida","2026-11
 var PREV_DIA=14,PREV_CEPAS=["IF","IBCB66","1420","TV"];
 var DOW=["dom","seg","ter","qua","qui","sex","sáb"];
 var DB,mem=false;
-function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.tomb=DB.tomb||[];DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
-  DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=[];DB.chk=[];DB.cobs=[];save(true);}
+function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.tomb=DB.tomb||[];DB.users=DB.users||[];DB.conf=DB.conf||[];DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
+  DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=[];DB.chk=[];DB.cobs=[];DB.users=[];DB.conf=[];save(true);}
 function save(silent){if(silent&&silent.sync){SNAP=snapTake();}else if(typeof stampChanges==="function"&&DB)stampChanges();DB.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));mem=false;}catch(e){mem=true;if(!silent)toast("Não foi possível salvar no aparelho. Exporte um backup.");}stat();}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -243,7 +244,7 @@ function viewer(l,list,i){var el=document.getElementById("viewer"),cur=null,conf
   function show(){var f=list[i];if(cur){URL.revokeObjectURL(cur);cur=null;}
     el.innerHTML='<div class="vt"><div><b>'+esc(fcap(l,f))+'</b><small>'+dow(f.d)+' '+dmy(f.d)+(f.h?' · '+esc(f.h):'')+' · '+(i+1)+' de '+list.length+'</small>'+(f.o?'<small>'+esc(f.o)+'</small>':'')+'</div><button class="btn sm" id="vx" type="button" aria-label="Fechar">✕</button></div>'+
      '<div class="vi"><img id="vimg" alt="Foto da matriz '+esc(fcap(l,f))+'" src="'+(TURL[f.id]||"")+'"></div>'+
-     '<div class="vb">'+(list.length>1?'<button class="btn" id="vp" type="button">‹ Anterior</button><button class="btn" id="vn" type="button">Próxima ›</button>':'')+'<button class="btn" id="vs" type="button">Compartilhar</button>'+(conf?'<button class="btn dan" id="vdy" type="button">Confirmar: apagar</button><button class="btn" id="vdn" type="button">Não</button>':'<button class="btn dan" id="vd" type="button">Apagar</button>')+'</div>';
+     '<div class="vb">'+(list.length>1?'<button class="btn" id="vp" type="button">‹ Anterior</button><button class="btn" id="vn" type="button">Próxima ›</button>':'')+'<button class="btn" id="vs" type="button">Compartilhar</button>'+(conf?'<button class="btn dan" id="vdy" type="button">Confirmar: apagar</button><button class="btn" id="vdn" type="button">Não</button>':'<button class="btn dan" id="vd" type="button" data-need="temp:editar">Apagar</button>')+'</div>';
     fullBlob(f.id).then(function(bl){if(bl&&list[i]===f){cur=URL.createObjectURL(bl);var im=document.getElementById("vimg");if(im)im.src=cur;}});
     document.getElementById("vx").onclick=close;
     var vp=document.getElementById("vp");if(vp){vp.onclick=function(){i=(i-1+list.length)%list.length;conf=false;show();};document.getElementById("vn").onclick=function(){i=(i+1)%list.length;conf=false;show();};}
@@ -254,7 +255,7 @@ function viewer(l,list,i){var el=document.getElementById("viewer"),cur=null,conf
   el.hidden=false;document.body.style.overflow="hidden";show();}
 // ---------- Materiais e EPIs ----------
 var UNID=["un","par","cx","pct","rolo","L","mL","kg","g","galão","frasco","resma"],TAM=["PP","P","M","G","GG","XG","Único"];
-var UKEY="hbbio-usuario";function me(){try{return localStorage.getItem(UKEY)||"";}catch(e){return "";}}
+var UKEY="hbbio-usuario";function me(){var u=cur();if(u)return u.nome;try{return localStorage.getItem(UKEY)||"";}catch(e){return "";}}
 function setMe(v){try{localStorage.setItem(UKEY,v);}catch(e){}}
 function wk(d){var t=md(d),k=(new Date(t).getUTCDay()+6)%7;return iso(t-k*DAY);}
 function wkTxt(w){var f=iso(md(w)+4*DAY);return dm(w)+" a "+dm(f)+"/"+f.slice(0,4);}
@@ -262,7 +263,7 @@ function mobs(w){return (DB.mobs||[]).filter(function(n){return !n.del&&n.wk===w
 function peds(){return (DB.pedidos||[]).filter(function(p){return !p.del;});}
 function isPen(p){return p.st!=="solicitado"&&p.st!=="nao";}
 function pendN(){return peds().filter(isPen).length;}
-function badge(){var b=document.getElementById("bdm");if(!b)return;var n=pendN();b.hidden=!n;b.textContent=n;}
+function badge(){var b=document.getElementById("bdm");if(!b)return;var n=can("matc","confirmar")?pendN():0;b.hidden=!n;b.textContent=n;}
 function qtxt(p){return String(p.qtd).replace(".",",")+" "+p.un;}
 function pline(p){return p.nome+(p.tam?" ("+p.tam+")":"")+" – "+qtxt(p)+(p.urg?" (URGENTE)":"")+(p.obs?" · "+p.obs:"");}
 function touch(p){p.up=Date.now();}
@@ -270,13 +271,13 @@ function mItem(p){var ok=p.st==="solicitado",no=p.st==="nao",pen=!ok&&!no,dc=st.
   var h='<div class="mi'+(p.urg&&pen?' urg':'')+(ok?' ok':'')+(no?' no':'')+'"><b><span class="tg'+(p.urg&&pen?' u':'')+'">'+(p.urg&&pen?'URGENTE · ':'')+esc(p.tipo)+'</span>'+esc(p.nome)+(p.tam?' <span class="muted">('+esc(p.tam)+')</span>':'')+'</b><span class="q">'+esc(qtxt(p))+'</span>'+
    '<span class="s">Pedido por '+esc(p.por||"–")+' em '+dow(p.cri)+' '+dm(p.cri)+(p.obs?' · '+esc(p.obs):'')+'</span>';
   if(!pen)return h+'<div class="dec'+(no?' n':'')+'"><b style="color:'+(no?'var(--warn)':'var(--brand-2)')+'!important">'+(ok?'✓ Solicitado':'✕ Não solicitado')+'</b> <span class="muted">em '+dm(p.sol_em)+(p.sol_h?' '+esc(p.sol_h):'')+' por '+esc(p.sol_por||"–")+'</span>'+
-     (p.dec_txt?'<p><b>'+(ok?'Observação':'Justificativa')+':</b> '+esc(p.dec_txt)+'</p>':'')+'</div><div class="acts"><button class="btn sm" type="button" data-un="'+p.id+'">Desfazer</button></div></div>';
+     (p.dec_txt?'<p><b>'+(ok?'Observação':'Justificativa')+':</b> '+esc(p.dec_txt)+'</p>':'')+'</div><div class="acts" data-need="matc:confirmar"><button class="btn sm" type="button" data-un="'+p.id+'">Desfazer</button></div></div>';
   if(dc)return h+'<div class="dec'+(dc==="nao"?' n':'')+'" style="display:flex;flex-direction:column;gap:8px"><b style="color:'+(dc==="nao"?'var(--warn)':'var(--brand-2)')+'!important">'+(dc==="sol"?'✓ Solicitado':'✕ Não solicitado')+'</b>'+
      '<label class="f">'+(dc==="sol"?'Observação (opcional)':'Justificativa (obrigatória)')+'<textarea id="mdt" maxlength="300" style="min-height:64px;background:var(--surface)" placeholder="'+(dc==="sol"?'ex.: pedido feito ao fornecedor X, entrega prevista 05/12':'ex.: ainda há estoque suficiente para 2 semanas')+'"></textarea></label>'+
      '<div class="row2"><button class="btn '+(dc==="sol"?'sol':'nao')+'" type="button" data-mok="'+p.id+'">Confirmar</button><button class="btn" type="button" data-mcx>Cancelar</button></div><div id="mdm"></div></div></div>';
   if(st.mdel===p.id)return h+'<div class="acts"><span class="confirm" style="flex:1">Apagar este item? <button class="btn sm dan" type="button" data-mdy="'+p.id+'">Apagar</button><button class="btn sm" type="button" data-mdn>Não</button></span></div></div>';
-  return h+'<div class="acts"><button class="btn sol" type="button" data-sol="'+p.id+'">✓ Solicitado</button><button class="btn nao" type="button" data-nao="'+p.id+'">✕ Não solicitado</button></div>'+
-   '<div class="acts"><button class="btn sm" type="button" data-med="'+p.id+'">Editar item</button><button class="btn sm dan" type="button" data-mdel="'+p.id+'" aria-label="Apagar item">Apagar</button></div></div>';}
+  return h+'<div class="acts" data-need="matc:confirmar"><button class="btn sol" type="button" data-sol="'+p.id+'">✓ Solicitado</button><button class="btn nao" type="button" data-nao="'+p.id+'">✕ Não solicitado</button></div>'+
+   '<div class="acts" data-need="mat:editar"><button class="btn sm" type="button" data-med="'+p.id+'">Editar item</button><button class="btn sm dan" type="button" data-mdel="'+p.id+'" aria-label="Apagar item">Apagar</button></div></div>';}
 function mForm(p){var t=p?p.tipo:(st.mtipo||"EPI"),nomes={};peds().concat(DB.pedidos||[]).forEach(function(x){nomes[x.nome]=1;});
   return '<div class="card" id="mform"><h3>'+(p?'Editar item':'Adicionar item à lista')+'</h3>'+
    '<div class="fl">Tipo<div class="seg" id="mt"><button type="button" data-v="EPI" aria-pressed="'+(t==="EPI")+'">EPI</button><button type="button" data-v="Material" aria-pressed="'+(t==="Material")+'">Material</button></div></div>'+
@@ -297,8 +298,8 @@ function vMat(){
   if(!u)h+='<div class="card" style="border-color:var(--brand-2)"><h3>Quem está usando este celular?</h3><p class="small muted">O nome aparece em cada pedido e em cada confirmação.</p><div class="row2"><input id="mme" maxlength="40" placeholder="ex.: Lucas"><button class="btn pri" id="mmes" type="button" style="font-size:.95rem;padding:10px">Salvar nome</button></div></div>';
   h+='<div class="card"><div class="wk"><button class="btn sm" id="wp" type="button" aria-label="Semana anterior">‹</button><b>Semana de '+wkTxt(w)+'</b><button class="btn sm" id="wn" type="button" aria-label="Próxima semana"'+(w>=wk(today())?' disabled':'')+'>›</button></div>'+
    '<div class="stats"><div><div class="k">Itens</div><div class="v">'+mine.length+'</div></div><div><div class="k">Pendentes</div><div class="v" style="color:'+(pen.length?'var(--warn)':'inherit')+'">'+pen.length+'</div></div><div><div class="k">Solicitados</div><div class="v">'+sol.length+'</div></div><div><div class="k">Não solicit.</div><div class="v">'+nao.length+'</div></div></div>'+
-   (st.mform?'':'<button class="btn pri" id="madd" type="button">＋ Adicionar item</button>')+
-   (mine.length?'<div class="row2"><button class="btn" id="msh" type="button">Enviar lista</button><button class="btn" id="mall" type="button"'+(pen.length?'':' disabled')+'>✓ Todos solicitados</button></div>':'')+'<div id="mallc"></div></div>';
+   (st.mform?'':'<button class="btn pri" id="madd" type="button" data-need="mat:editar">＋ Adicionar item</button>')+
+   (mine.length?'<div class="row2"><button class="btn" id="msh" type="button">Enviar lista</button><button class="btn" id="mall" type="button" data-need="matc:confirmar"'+(pen.length?'':' disabled')+'>✓ Todos solicitados</button></div>':'')+'<div id="mallc"></div></div>';
   if(st.mform)h+=mForm(st.mform==="novo"?null:peds().filter(function(p){return p.id===st.mform;})[0]);
   if(old.length)h+='<div class="card" style="border-color:var(--warn)"><h3 style="color:var(--warn)">Pendentes de semanas anteriores ('+old.length+')</h3><div class="list">'+old.map(mItem).join("")+'</div></div>';
   h+='<div class="card"><h3>Aguardando confirmação ('+pen.length+')</h3>'+(pen.length?'<p class="small muted">Confirme cada item: Solicitado (com observação, se quiser) ou Não solicitado (com justificativa).</p><div class="list">'+pen.map(mItem).join("")+'</div>':'<p class="small muted">'+(mine.length?'Todos os itens desta semana já foram confirmados. ✓':'Nenhum item nesta semana ainda.')+'</p>')+'</div>';
@@ -306,9 +307,9 @@ function vMat(){
   if(nao.length)h+='<div class="card"><h3 style="color:var(--warn)">Não solicitados ('+nao.length+')</h3><div class="list">'+nao.map(mItem).join("")+'</div></div>';
   var ns=mobs(w);
   h+='<div class="card"><h3>Observações da semana'+(ns.length?' ('+ns.length+')':'')+'</h3>'+
-   '<label class="f">Nova observação<textarea id="mob" maxlength="600" placeholder="ex.: fornecedor atrasou as luvas; usar estoque da sala 2 até quinta"></textarea></label>'+
-   '<button class="btn" id="mobs" type="button">Salvar observação</button>'+
-   (ns.length?'<div class="list">'+ns.map(function(n){return '<div class="nt"><p>'+esc(n.txt)+'</p><span class="s"><span>'+esc(n.por||"–")+' · '+dow(n.em)+' '+dm(n.em)+(n.h?' '+esc(n.h):'')+'</span>'+(st.ndel===n.id?'<span><button class="btn sm dan" type="button" data-ndy="'+n.id+'">Apagar</button> <button class="btn sm" type="button" data-ndn>Não</button></span>':'<button class="btn sm" type="button" data-ndel="'+n.id+'" aria-label="Apagar observação">✕</button>')+'</span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação nesta semana.</p>')+'</div>';
+   '<label class="f" data-need="mat:editar|matc:confirmar">Nova observação<textarea id="mob" maxlength="600" placeholder="ex.: fornecedor atrasou as luvas; usar estoque da sala 2 até quinta"></textarea></label>'+
+   '<button class="btn" id="mobs" type="button" data-need="mat:editar|matc:confirmar">Salvar observação</button>'+
+   (ns.length?'<div class="list">'+ns.map(function(n){return '<div class="nt"><p>'+esc(n.txt)+'</p><span class="s"><span>'+esc(n.por||"–")+' · '+dow(n.em)+' '+dm(n.em)+(n.h?' '+esc(n.h):'')+'</span>'+(st.ndel===n.id?'<span><button class="btn sm dan" type="button" data-ndy="'+n.id+'">Apagar</button> <button class="btn sm" type="button" data-ndn>Não</button></span>':'<button class="btn sm" type="button" data-need="mat:editar|matc:confirmar" data-ndel="'+n.id+'" aria-label="Apagar observação">✕</button>')+'</span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação nesta semana.</p>')+'</div>';
   view.innerHTML=h;badge();
   document.getElementById("mobs").onclick=function(){var v=document.getElementById("mob").value.trim();if(!v){toast("Escreva a observação.");return;}
     DB.mobs=DB.mobs||[];DB.mobs.push({id:uid("n"),wk:w,txt:v,por:me()||"–",em:today(),h:now(),up:Date.now()});save();toast("Observação salva.");vMat();};
@@ -363,7 +364,7 @@ var CHK=[{k:"temp",n:"Registro de temperaturas"},{k:"limp",n:"Preenchimento de f
 function ckRec(d,k){return (DB.chk||[]).filter(function(c){return c.id===d+"|"+k;})[0];}
 function ckDone(d){return CHK.filter(function(i){var c=ckRec(d,i.k);return c&&c.ok;}).length;}
 function cobs(d){return (DB.cobs||[]).filter(function(n){return !n.del&&n.d===d;}).sort(function(a,b){return a.up<b.up?1:-1;});}
-function badgeC(){var b=document.getElementById("bdc");if(!b)return;var d=today(),n=util(d)?CHK.length-ckDone(d):0;b.hidden=!n;b.textContent=n;}
+function badgeC(){var b=document.getElementById("bdc");if(!b)return;var d=today(),n=util(d)&&can("chk","editar")?CHK.length-ckDone(d):0;b.hidden=!n;b.textContent=n;}
 function vChk(){
   DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];
   var d=st.cd||today(),n=ckDone(d),u=me(),nl=DB.readings.filter(function(r){return r.d===d&&r.f==="manual";}).length;
@@ -372,14 +373,14 @@ function vChk(){
   h+='<div class="card"><div class="wk"><button class="btn sm" id="cp" type="button" aria-label="Dia anterior">‹</button><b>'+(d===today()?'Hoje · ':'')+dow(d)+' '+dmy(d)+'</b><button class="btn sm" id="cn" type="button" aria-label="Próximo dia"'+(d>=today()?' disabled':'')+'>›</button></div>'+
    (!util(d)?'<p class="msg mid">'+esc(motivo(d).replace(/^./,function(c){return c.toUpperCase();}))+': dia sem expediente.</p>':'')+
    '<div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:700"><span>'+n+' de '+CHK.length+' concluídos</span><span class="muted">'+Math.round(n/CHK.length*100)+'%</span></div><div class="prog"><i style="width:'+(n/CHK.length*100)+'%"></i></div>'+
-   '<div class="list" id="cks">'+CHK.map(function(i){var c=ckRec(d,i.k),ok=c&&c.ok;
+   '<div class="list" id="cks" data-ro="chk:editar">'+CHK.map(function(i){var c=ckRec(d,i.k),ok=c&&c.ok;
      return '<button class="ck" type="button" role="checkbox" aria-checked="'+!!ok+'" data-ck="'+i.k+'"><span class="bx" aria-hidden="true">'+(ok?'✓':'')+'</span><b>'+esc(i.n)+'</b><span class="s">'+(ok?'✓ Feito por '+esc(c.por||"–")+' às '+esc(c.h||"")+(c.em&&c.em!==d?' (marcado em '+dm(c.em)+')':''):'Toque para marcar')+(i.k==="temp"&&nl?' · '+nl+(nl>1?' leituras':' leitura')+' no app neste dia':'')+'</span></button>';}).join("")+'</div></div>';
   // últimos 14 dias
   var days=[];for(var k=13;k>=0;k--)days.push(iso(md(today())-k*DAY));
   h+='<div class="card"><h3>Últimos 14 dias</h3><div class="hist">'+days.map(function(x){var m=ckDone(x),cls=!util(x)?(m?'part off':'off'):m===CHK.length?'full':m?'part':'';return '<button type="button" class="'+cls+'" data-cd="'+x+'"'+(x===d?' aria-current="true"':'')+' aria-label="'+dow(x)+' '+dm(x)+': '+m+' de '+CHK.length+'">'+dow(x)+'<b>'+x.slice(8,10)+'</b>'+(util(x)?m+'/'+CHK.length:'–')+'</button>';}).join("")+'</div><p class="small muted">Verde: completo · amarelo: incompleto · apagado: fim de semana ou feriado.</p></div>';
   var ns=cobs(d);
-  h+='<div class="card"><h3>Observações do dia'+(ns.length?' ('+ns.length+')':'')+'</h3><label class="f">Nova observação<textarea id="cob" maxlength="800" placeholder="ex.: ficha de limpeza da G3 ficou pendente; ordem de produção do lote 143 aguardando assinatura"></textarea></label><button class="btn" id="cobs" type="button">Salvar observação</button>'+
-   (ns.length?'<div class="list">'+ns.map(function(o){return '<div class="nt"><p>'+esc(o.txt)+'</p><span class="s"><span>'+esc(o.por||"–")+' · '+esc(o.h||"")+(o.em!==d?' (escrita em '+dm(o.em)+')':'')+'</span>'+(st.cdel===o.id?'<span><button class="btn sm dan" type="button" data-cdy="'+o.id+'">Apagar</button> <button class="btn sm" type="button" data-cdn>Não</button></span>':'<button class="btn sm" type="button" data-cdel="'+o.id+'" aria-label="Apagar observação">✕</button>')+'</span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação neste dia.</p>')+'</div>';
+  h+='<div class="card"><h3>Observações do dia'+(ns.length?' ('+ns.length+')':'')+'</h3><label class="f" data-need="chk:editar">Nova observação<textarea id="cob" maxlength="800" placeholder="ex.: ficha de limpeza da G3 ficou pendente; ordem de produção do lote 143 aguardando assinatura"></textarea></label><button class="btn" id="cobs" type="button" data-need="chk:editar">Salvar observação</button>'+
+   (ns.length?'<div class="list">'+ns.map(function(o){return '<div class="nt"><p>'+esc(o.txt)+'</p><span class="s"><span>'+esc(o.por||"–")+' · '+esc(o.h||"")+(o.em!==d?' (escrita em '+dm(o.em)+')':'')+'</span>'+(st.cdel===o.id?'<span><button class="btn sm dan" type="button" data-cdy="'+o.id+'">Apagar</button> <button class="btn sm" type="button" data-cdn>Não</button></span>':'<button class="btn sm" type="button" data-need="chk:editar" data-cdel="'+o.id+'" aria-label="Apagar observação">✕</button>')+'</span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação neste dia.</p>')+'</div>';
   view.innerHTML=h;badgeC();
   var cm=document.getElementById("cmes");if(cm)cm.onclick=function(){var v=document.getElementById("cme").value.trim();if(!v){toast("Digite seu nome.");return;}setMe(v);vChk();};
   document.getElementById("cp").onclick=function(){st.cd=iso(md(d)-DAY);vChk();};
@@ -517,7 +518,7 @@ function buildPDF(a,b,rows,opt){var P=window.PDFLib,rgb=P.rgb,one=a===b,per=one?
 // ---------- Conta Microsoft (e-mail corporativo) e sincronização pela pasta do OneDrive ----------
 var MS={client:"a629a256-4295-43d0-a259-3dd720d5f88a",tenant:"df6429a8-9c76-493c-b61b-c1f2b87147e2",scope:"openid profile offline_access User.Read Files.ReadWrite.All",
   folder:"HB Bio - Rotina de Produção",auth:"https://login.microsoftonline.com/",graph:"https://graph.microsoft.com/v1.0"};
-var SK="hbbio-sync",COLS=["lots","readings","fotos","pedidos","mobs","chk","cobs"],SNAP=null,syncing=null,syncT=null;
+var SK="hbbio-sync",COLS=["lots","readings","fotos","pedidos","mobs","chk","cobs","users","conf"],SNAP=null,syncing=null,syncT=null;
 function ssGet(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch(e){return {};}}
 function ssSet(){try{localStorage.setItem(SK,JSON.stringify(SY));}catch(e){}}
 var SY=ssGet();if(!SY.dev){SY.dev="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);ssSet();}SY.upl=SY.upl||{};SY.et=SY.et||{};
@@ -635,13 +636,184 @@ function bindMs(){function on(id,f){var e=document.getElementById(id);if(e)e.onc
 window.addEventListener("online",function(){syncUI();schedSync(1500);});window.addEventListener("offline",function(){syncUI();});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")schedSync(800);});
 setInterval(function(){if(document.visibilityState==="visible")syncNow();},120000);
+// ---------- Gestão de acessos: usuários, perfis e permissões ----------
+// Senhas: só o resultado criptografado (PBKDF2-SHA256, 210.000 iterações, sal aleatório por usuário) fica guardado. A senha em si nunca é salva.
+var OWNER="lucaspereira@hubioagro.com.br",SESS="hbbio-sessao",TENT="hbbio-tentativas",PW_IT=210000;
+var MODS=[{k:"temp",n:"Temperatura",d:"registrar leituras e fotos da matriz",lv:["nenhum","editar"],ln:{editar:"Registrar"}},
+ {k:"lotes",n:"Lotes",d:"ver gráficos · editar = cadastrar, transferir, reabrir",lv:["nenhum","ver","editar"]},
+ {k:"rel",n:"Relatórios em PDF",d:"",lv:["nenhum","gerar"]},
+ {k:"mat",n:"Materiais e EPIs",d:"editar = montar a lista de pedidos",lv:["nenhum","ver","editar"]},
+ {k:"matc",n:"Confirmar materiais",d:"solicitado / não solicitado",lv:["nenhum","confirmar"]},
+ {k:"chk",n:"Checklist diário",d:"",lv:["nenhum","ver","editar"]},
+ {k:"dados",n:"Dados e backup",d:"exportar, carregar backup, planilhas",lv:["nenhum","permitir"]}];
+var LVN={nenhum:"Sem acesso",ver:"Ver",editar:"Editar",gerar:"Gerar",confirmar:"Confirmar",permitir:"Permitir"};
+var PRESET={analista:{temp:"editar",lotes:"editar",rel:"gerar",mat:"editar",matc:"nenhum",chk:"editar",dados:"permitir"},
+ consulta:{temp:"nenhum",lotes:"ver",rel:"gerar",mat:"ver",matc:"nenhum",chk:"ver",dados:"nenhum"}};
+var PERFN={admin:"Administrador",analista:"Analista",consulta:"Consulta",pers:"Personalizado"};
+function lvName(M,v){return (M.ln&&M.ln[v])||LVN[v]||v;}
+function users(){return ((DB&&DB.users)||[]).filter(function(u){return !u.del;});}
+function sessGet(){try{return JSON.parse(localStorage.getItem(SESS));}catch(e){return null;}}
+function sessSet(id){try{localStorage.setItem(SESS,JSON.stringify({uid:id,t:Date.now()}));}catch(e){}}
+function sessClear(){try{localStorage.removeItem(SESS);}catch(e){}}
+function cur(){if(!DB)return null;var s=sessGet();if(!s)return null;return users().filter(function(u){return u.id===s.uid&&u.ativo!==false;})[0]||null;}
+function isAdm(u){u=u||cur();return !!u&&u.papel==="admin";}
+function can(k,lv){var u=cur();if(!u)return false;if(u.papel==="admin")return true;var M=MODS.filter(function(m){return m.k===k;})[0];if(!M)return false;var a=M.lv.indexOf((u.perm||{})[k]||"nenhum"),b=M.lv.indexOf(lv);return b>=0&&a>=b;}
+function canStr(s){return s.split("|").some(function(x){if(x==="admin")return isAdm();var p=x.split(":");return can(p[0],p[1]);});}
+function perfilOf(u){if(u.papel==="admin")return "admin";for(var p in PRESET){var ok=MODS.every(function(m){return ((u.perm||{})[m.k]||"nenhum")===PRESET[p][m.k];});if(ok)return p;}return "pers";}
+function doms(){var c=((DB&&DB.conf)||[]).filter(function(x){return x.id==="dominios"&&!x.del;})[0];return c?c.v:["hubioagro.com.br","laudolab.com.br"];}
+function domOk(e){return doms().indexOf((e.split("@")[1]||"").toLowerCase())>=0;}
+function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+function u8b64(u){var s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);}
+function b64u8(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function pwHash(pw,salt,it){if(!window.crypto||!crypto.subtle)return Promise.reject(new Error("Este navegador não permite criptografia aqui. Abra o app pelo link https."));
+  salt=salt||crypto.getRandomValues(new Uint8Array(16));it=it||PW_IT;
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pw.normalize("NFC")),"PBKDF2",false,["deriveBits"])
+   .then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:salt,iterations:it},k,256);})
+   .then(function(bits){return {alg:"PBKDF2-SHA256",it:it,salt:u8b64(salt),hash:u8b64(new Uint8Array(bits))};});}
+function pwCheck(pw,rec){if(!rec||!rec.hash)return Promise.resolve(false);return pwHash(pw,b64u8(rec.salt),rec.it).then(function(h){var a=h.hash,b=rec.hash,d=a.length^b.length;for(var i=0;i<Math.min(a.length,b.length);i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;});}
+function pwRule(pw){if(pw.length<8)return "A senha precisa ter pelo menos 8 caracteres.";if(!/[A-Za-zÀ-ÿ]/.test(pw)||!/\d/.test(pw))return "Use letras e números na senha.";return "";}
+function gateEls(root){if(!root||!cur())return;root.querySelectorAll("[data-need]").forEach(function(el){if(!canStr(el.dataset.need))el.remove();});
+  root.querySelectorAll("[data-ro]").forEach(function(el){if(!canStr(el.dataset.ro)&&!el.dataset.rod){el.dataset.rod=1;el.style.pointerEvents="none";el.style.opacity=".75";el.querySelectorAll("button,input,textarea,select").forEach(function(b){b.disabled=true;});}});
+  root.querySelectorAll("[data-auth]").forEach(function(el){el.remove();});}
+function tabOk(t){return t==="auth"?false:t==="reg"?can("temp","editar"):t==="lotes"?can("lotes","ver"):t==="rel"?can("rel","gerar"):t==="mat"?(can("mat","ver")||can("matc","confirmar")):t==="chk"?can("chk","ver"):t==="acessos"?isAdm():true;}
+function allowTab(t){if(tabOk(t))return t;var L=["reg","lotes","mat","chk","rel"].filter(tabOk);return L[0]||"dados";}
+function applyNav(){var nav=document.querySelector("nav.tabs"),n=0;nav.querySelectorAll("button[data-t]").forEach(function(b){var ok=tabOk(b.dataset.t);b.hidden=!ok;if(ok)n++;});nav.style.gridTemplateColumns="repeat("+Math.max(1,n)+",1fr)";}
+function hero(t,sub,doc1,doc2,pill){document.getElementById("ttl").textContent=t;document.getElementById("sub").textContent=sub;document.getElementById("docb").textContent=doc1;document.getElementById("docs").textContent=doc2;var s=document.getElementById("stat");s.textContent=pill||"";s.hidden=!pill;}
+function authGate(){var nav=document.querySelector("nav.tabs"),g=document.getElementById("gear"),u=cur(),s=document.getElementById("stat");
+  if(users().length&&u&&!u.trocar){nav.hidden=false;g.hidden=false;s.hidden=false;applyNav();return false;}
+  nav.hidden=true;g.hidden=true;tab="auth";if(!users().length)vSetup();else if(!u)vLogin();else{vTrocar(true);bindTrocar(true);}window.scrollTo(0,0);return true;}
+function tentGet(){try{return JSON.parse(localStorage.getItem(TENT))||{n:0,ate:0};}catch(e){return {n:0,ate:0};}}
+function tentSet(o){try{localStorage.setItem(TENT,JSON.stringify(o));}catch(e){}}
+function pwField(id,lab,ac){return '<label class="f">'+lab+'<div style="display:flex;gap:6px"><input id="'+id+'" type="password" autocomplete="'+(ac||"current-password")+'" style="flex:1"><button class="btn sm" type="button" data-eye="'+id+'" aria-label="Mostrar ou ocultar senha">👁</button></div></label>';}
+function bindEyes(){view.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(){var i=document.getElementById(b.dataset.eye);i.type=i.type==="password"?"text":"password";};});}
+function accessFileInput(){return '<div class="card"><h3>Primeiro acesso neste celular?</h3><p class="small muted">Carregue o <b>arquivo de acesso</b> que o administrador enviou (gerado em ⚙ › Gestão de acessos). Depois entre com o seu e-mail e a senha provisória.</p><input type="file" id="afi" accept=".json,application/json"><div id="afm"></div></div>';}
+function bindAccessFile(){var f=document.getElementById("afi");if(!f)return;f.onchange=function(e){var fl=e.target.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){var m=document.getElementById("afm");
+  try{var x=JSON.parse(rd.result);if(!x||!x.users||!x.users.length)throw 0;var n=mergeIn(x);save({sync:true});m.innerHTML='<div class="msg ok">Arquivo carregado ('+users().length+' usuários). Agora entre com o seu e-mail e senha.</div>';setTimeout(function(){authGate();},900);}
+  catch(err){m.innerHTML='<div class="msg err">Este arquivo não é um arquivo de acesso do app.</div>';}};rd.readAsText(fl);};}
+function vSetup(){hero("Configuração inicial","Crie o acesso do primeiro administrador deste app","GESTÃO DE ACESSOS","Primeiro acesso","");
+  view.innerHTML='<div class="card"><h3>Primeiro administrador</h3><p class="small muted">Só o dono do app pode fazer a configuração inicial. A senha é criptografada neste celular: ela não fica guardada em lugar nenhum, nem aparece para o administrador.</p>'+
+   '<label class="f">Nome<input id="sn" maxlength="60" value="Lucas Pereira" autocomplete="name"></label>'+
+   '<label class="f">E-mail<input id="se" value="'+OWNER+'" readonly style="opacity:.8"></label>'+
+   pwField("sp","Crie uma senha (mín. 8, com letras e números)","new-password")+pwField("sp2","Repita a senha","new-password")+
+   '<button class="btn pri" id="ss" type="button">Criar administrador e entrar</button><div id="sm"></div></div>'+accessFileInput();
+  bindEyes();bindAccessFile();
+  document.getElementById("ss").onclick=function(){var b=this,m=document.getElementById("sm"),nm=document.getElementById("sn").value.trim(),p1=document.getElementById("sp").value,p2=document.getElementById("sp2").value,er=pwRule(p1);
+    if(!nm)er="Informe o nome.";else if(!er&&p1!==p2)er="As duas senhas não são iguais.";if(er){m.innerHTML='<div class="msg err">'+er+'</div>';return;}
+    b.disabled=true;b.textContent="Criptografando…";pwHash(p1).then(function(h){DB.users=DB.users||[];var u={id:uid("u"),nome:nm,email:OWNER,papel:"admin",perm:{},ativo:true,pw:h,trocar:false,criado:today(),criado_por:nm};DB.users.push(u);save();sessSet(u.id);toast("Bem-vindo, "+nm.split(" ")[0]+"!");go("reg");})
+     .catch(function(e){b.disabled=false;b.textContent="Criar administrador e entrar";m.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';});};}
+function vLogin(){hero("Entrar","Use o seu e-mail da empresa e a sua senha","ACESSO","Rotina de Produção","");
+  view.innerHTML='<div class="card"><h3>Entrar</h3><label class="f">E-mail<input id="le" type="email" autocomplete="username" inputmode="email" placeholder="nome@hubioagro.com.br" value="'+esc(st.lastEmail||"")+'"></label>'+pwField("lp2","Senha","current-password")+
+   '<button class="btn pri" id="lb" type="button">Entrar</button><div id="lm"></div><p class="small muted">Esqueceu a senha? Peça ao administrador para redefinir.</p></div>'+accessFileInput();
+  bindEyes();bindAccessFile();
+  function tryLogin(){var b=document.getElementById("lb"),m=document.getElementById("lm"),e=document.getElementById("le").value.trim().toLowerCase(),p=document.getElementById("lp2").value,T=tentGet();
+    if(T.ate>Date.now()){m.innerHTML='<div class="msg err">Muitas tentativas. Aguarde '+Math.ceil((T.ate-Date.now())/1000)+' segundos.</div>';return;}
+    if(!e||!p){m.innerHTML='<div class="msg err">Informe e-mail e senha.</div>';return;}st.lastEmail=e;
+    var u=users().filter(function(x){return (x.email||"").toLowerCase()===e;})[0];
+    b.disabled=true;b.textContent="Verificando…";
+    (u&&u.ativo!==false&&u.pw?pwCheck(p,u.pw):pwHash(p).then(function(){return false;})).then(function(ok){b.disabled=false;b.textContent="Entrar";
+      if(ok){tentSet({n:0,ate:0});sessSet(u.id);toast("Olá, "+u.nome.split(" ")[0]+"!");go(allowTab("reg"));return;}
+      T.n++;if(T.n>=5){T.ate=Date.now()+60000;T.n=0;}tentSet(T);
+      m.innerHTML='<div class="msg err">'+(u&&u.ativo===false?'Este usuário está desativado. Fale com o administrador.':u&&!u.pw?'A senha deste usuário ainda não foi definida. Peça ao administrador uma senha provisória.':'E-mail ou senha incorretos.'+(users().length&&!u?' Se é o seu primeiro acesso neste celular, carregue o arquivo de acesso abaixo.':''))+'</div>';})
+     .catch(function(err){b.disabled=false;b.textContent="Entrar";m.innerHTML='<div class="msg err">'+esc(err.message)+'</div>';});}
+  document.getElementById("lb").onclick=tryLogin;document.getElementById("lp2").onkeydown=function(ev){if(ev.key==="Enter")tryLogin();};}
+function vTrocar(forced){var u=cur();if(forced)hero("Crie sua senha","Troque a senha provisória por uma senha só sua","ACESSO","Primeiro acesso","");
+  var h='<div class="card"><h3>'+(forced?'Olá, '+esc(u.nome.split(" ")[0])+'! Crie a sua senha':'Trocar minha senha')+'</h3>'+(forced?'<p class="small muted">Você entrou com uma senha provisória. Escolha uma senha que só você saiba.</p>':pwField("tp0","Senha atual","current-password"))+
+   pwField("tp1","Nova senha (mín. 8, com letras e números)","new-password")+pwField("tp2","Repita a nova senha","new-password")+
+   '<div class="row2"><button class="btn pri" id="tsv" type="button" style="font-size:.95rem;padding:11px">Salvar senha</button>'+(forced?'<button class="btn" id="tout" type="button">Sair</button>':'<button class="btn" id="tcx" type="button">Cancelar</button>')+'</div><div id="tm"></div></div>';
+  if(forced)view.innerHTML=h;return h;}
+function bindTrocar(forced){bindEyes();var u=cur();var o=document.getElementById("tout");if(o)o.onclick=function(){sessClear();authGate();};var c=document.getElementById("tcx");if(c)c.onclick=function(){st.chpw=false;render();};
+  document.getElementById("tsv").onclick=function(){var b=this,m=document.getElementById("tm"),p1=document.getElementById("tp1").value,p2=document.getElementById("tp2").value,p0=document.getElementById("tp0"),er=pwRule(p1);
+    if(!er&&p1!==p2)er="As duas senhas não são iguais.";if(er){m.innerHTML='<div class="msg err">'+er+'</div>';return;}b.disabled=true;
+    (p0?pwCheck(p0.value,u.pw):Promise.resolve(true)).then(function(ok){if(!ok)throw new Error("A senha atual está incorreta.");return pwCheck(p1,u.pw);}).then(function(same){if(same)throw new Error("A nova senha precisa ser diferente da anterior.");return pwHash(p1);})
+     .then(function(h){u.pw=h;u.trocar=false;u.alt_por=u.nome;u.alt_em=today();save();st.chpw=false;toast("Senha salva.");go(forced?allowTab("reg"):"dados");})
+     .catch(function(e){b.disabled=false;m.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';});};}
+function accountCard(){var u=cur();if(!u)return "";if(st.chpw)return vTrocar(false);
+  return '<div class="card"><h3>Minha conta</h3><p class="small">Conectado como <b>'+esc(u.nome)+'</b> <span class="muted">('+esc(u.email)+')</span> · '+PERFN[perfilOf(u)]+'</p>'+
+   (isAdm()?'<button class="btn pri" id="gacc" type="button">Gestão de acessos</button>':'')+'<div class="row2"><button class="btn" id="gpw" type="button">Trocar minha senha</button><button class="btn" id="gout" type="button">Sair</button></div></div>';}
+function bindAccount(){var a=document.getElementById("gacc");if(a)a.onclick=function(){st.uform=null;go("acessos");};var p=document.getElementById("gpw");if(p)p.onclick=function(){st.chpw=true;render();};
+  var o=document.getElementById("gout");if(o)o.onclick=function(){sessClear();st.chpw=false;toast("Você saiu.");authGate();};if(st.chpw)bindTrocar(false);}
+function uSummary(u){if(u.papel==="admin")return "Acesso total · gestão de acessos";return MODS.filter(function(m){return (u.perm||{})[m.k]&&u.perm[m.k]!=="nenhum";}).map(function(m){return m.n+": "+lvName(m,u.perm[m.k]);}).join(" · ")||"Sem acesso às abas";}
+function uItem(u){var me1=cur()&&cur().id===u.id;
+  return '<div class="mi'+(u.ativo===false?' ok':'')+'"><b>'+esc(u.nome)+(me1?' <span class="tg">VOCÊ</span>':'')+'</b><span class="q"><span class="tg'+(u.papel==="admin"?' u':'')+'">'+PERFN[perfilOf(u)].toUpperCase()+'</span></span>'+
+   '<span class="s">'+esc(u.email)+' · '+(u.ativo===false?'<b style="color:var(--warn)">desativado</b>':!u.pw?'<b style="color:var(--warn)">sem senha definida</b>':u.trocar?'senha provisória (troca no 1º acesso)':'ativo')+'<br>'+esc(uSummary(u))+'</span>'+
+   '<div class="acts"><button class="btn sm" type="button" data-ued="'+u.id+'">Editar</button></div></div>';}
+function uForm(u){var pf=st.upf||(u?perfilOf(u):"analista"),perm=st.uperm||(u&&u.papel!=="admin"?JSON.parse(JSON.stringify(u.perm||{})):JSON.parse(JSON.stringify(PRESET[pf]||PRESET.analista)));st.upf=pf;st.uperm=perm;
+  return '<div class="card" id="uform" style="border-color:var(--brand-2)"><h3>'+(u?'Editar usuário':'Novo usuário')+'</h3>'+
+   '<label class="f">Nome<input id="un" maxlength="60" value="'+esc(st.uval&&st.uval.n!=null?st.uval.n:u?u.nome:"")+'"></label>'+
+   '<label class="f">E-mail da empresa<input id="ue" type="email" inputmode="email" autocomplete="off" placeholder="nome@'+esc(doms()[0])+'" value="'+esc(st.uval&&st.uval.e!=null?st.uval.e:u?u.email:"")+'"></label>'+
+   '<div class="fl">Perfil<div class="seg" id="upf" style="display:grid;grid-template-columns:1fr 1fr">'+["admin","analista","consulta","pers"].map(function(p){return '<button type="button" data-v="'+p+'" aria-pressed="'+(pf===p)+'">'+PERFN[p]+'</button>';}).join("")+'</div></div>'+
+   (pf==="admin"?'<p class="msg mid">Administrador: acesso total a todas as abas e à gestão de acessos.</p>':
+   '<div class="list">'+MODS.map(function(m){return '<label class="f pmr"><span><b>'+m.n+'</b>'+(m.d?' <span class="small muted" style="font-weight:400">· '+m.d+'</span>':'')+'</span><select data-pm="'+m.k+'">'+m.lv.map(function(v){return '<option value="'+v+'"'+((perm[m.k]||"nenhum")===v?' selected':'')+'>'+lvName(m,v)+'</option>';}).join("")+'</select></label>';}).join("")+'</div>')+
+   (u?'<label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="uat" style="width:22px;height:22px"'+(u.ativo!==false?' checked':'')+'> Usuário ativo (pode entrar no app)</label>':'')+
+   '<div class="fl">'+(u?'Redefinir senha (opcional)':'Senha provisória')+'<span class="small muted" style="font-weight:400">'+(u?'Deixe em branco para manter a senha atual. ':'')+'A pessoa troca no primeiro acesso. Combine a senha provisória pessoalmente ou por telefone, nunca por escrito no grupo.</span></div>'+
+   pwField("up1",u?"Nova senha provisória":"Senha provisória (mín. 8, com letras e números)","new-password")+pwField("up2","Repita a senha","new-password")+
+   '<div class="row2"><button class="btn pri" id="usv" type="button" style="font-size:.95rem;padding:11px">Salvar</button><button class="btn" id="ucx" type="button">Cancelar</button></div>'+
+   (u&&!(cur()&&cur().id===u.id)?(st.udel?'<div class="confirm">Excluir '+esc(u.nome)+'? Os registros feitos por essa pessoa continuam no app. <button class="btn sm dan" id="udy" type="button">Excluir</button><button class="btn sm" id="udn" type="button">Cancelar</button></div>':'<button class="btn sm dan" id="udel" type="button">Excluir usuário</button>'):'')+
+   '<div id="um"></div></div>';}
+function vAcc(){var U=users().slice().sort(function(a,b){return (a.papel==="admin"?0:1)-(b.papel==="admin"?0:1)||(a.nome<b.nome?-1:1);}),ed=st.uform&&st.uform!=="novo"?users().filter(function(x){return x.id===st.uform;})[0]:null;
+  var h=st.uform?uForm(ed):'';
+  h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Usuários ('+U.length+')</h3><span class="small muted">'+U.filter(function(u){return u.ativo!==false;}).length+' ativos · '+U.filter(function(u){return u.papel==="admin";}).length+' administradores</span></div>'+
+   (st.uform?'':'<button class="btn pri" id="unew" type="button">＋ Novo usuário</button>')+'<div class="list">'+U.map(uItem).join("")+'</div></div>';
+  h+='<div class="card"><h3>Levar o acesso para outro celular</h3><p class="small muted">Depois de cadastrar alguém, gere o <b>arquivo de acesso</b> e envie para a pessoa (de preferência pela pasta do OneDrive). No primeiro acesso, ela carrega o arquivo no app e entra com o e-mail e a senha provisória. O arquivo leva o cadastro e os dados do app, com as senhas só criptografadas.</p><button class="btn" id="uaf" type="button">Gerar arquivo de acesso</button></div>';
+  h+='<div class="card"><h3>Domínios de e-mail permitidos</h3><p class="small muted">Só e-mails destes domínios podem ser cadastrados.</p><label class="f">Domínios (separados por vírgula)<input id="udm" value="'+esc(doms().join(", "))+'"></label><button class="btn" id="udms" type="button">Salvar domínios</button></div>';
+  h+='<div class="card"><h3>Integração (n8n, ERP)</h3><p class="small muted">Exporte a lista de usuários para conectar a outros sistemas, ou importe usuários do ERP. O arquivo .json usa o formato <span class="num">hbbio-usuarios-v1</span> (id, nome, e-mail, perfil, permissões por aba e ativo).</p>'+
+   '<label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="uxh" style="width:22px;height:22px"> Incluir senhas criptografadas (PBKDF2-SHA256), para o n8n validar o login</label>'+
+   '<div class="row2"><button class="btn" id="uxj" type="button">Exportar (.json)</button><button class="btn" id="uxc" type="button">Exportar (.csv)</button></div>'+
+   '<label class="f">Importar usuários do ERP (.csv com colunas nome;email;perfil, ou .json)<input type="file" id="uim" accept=".csv,.json,text/csv,application/json"></label><div id="uimm"></div>'+
+   '<p class="small muted">Perfis aceitos na importação: Administrador, Analista, Consulta. Usuários importados ficam sem senha até o administrador definir uma senha provisória.</p></div>';
+  view.innerHTML=h;bindEyes();
+  function back(){st.uform=null;st.upf=null;st.uperm=null;st.uval=null;st.udel=false;vAcc();}
+  var nb=document.getElementById("unew");if(nb)nb.onclick=function(){st.uform="novo";st.upf=null;st.uperm=null;st.uval=null;vAcc();document.getElementById("un").focus();};
+  view.querySelectorAll("[data-ued]").forEach(function(b){b.onclick=function(){st.uform=b.dataset.ued;st.upf=null;st.uperm=null;st.uval=null;st.udel=false;vAcc();window.scrollTo(0,0);};});
+  document.getElementById("uaf").onclick=function(){var b=this;b.disabled=true;backupText(false).then(function(t){b.disabled=false;share("hbbio-acesso-"+today()+".json",t,"application/json");});};
+  document.getElementById("udms").onclick=function(){var v=document.getElementById("udm").value.split(/[,;\s]+/).map(function(x){return x.trim().toLowerCase().replace(/^@/,"");}).filter(function(x){return /\./.test(x);});
+    if(!v.length){toast("Informe pelo menos um domínio.");return;}var me1=cur();if(v.indexOf((me1.email.split("@")[1]||""))<0){toast("Inclua o domínio do seu próprio e-mail.");return;}
+    DB.conf=DB.conf||[];var c=DB.conf.filter(function(x){return x.id==="dominios";})[0];if(!c){c={id:"dominios"};DB.conf.push(c);}c.v=v;c.del=false;save();toast("Domínios salvos.");vAcc();};
+  function expObj(withH){return {schema:"hbbio-usuarios-v1",app:"HB Bio · Rotina de Produção",exportado_em:new Date().toISOString(),exportado_por:cur().email,dominios:doms(),
+    usuarios:users().map(function(u){var o={id:u.id,nome:u.nome,email:u.email,perfil:PERFN[perfilOf(u)],administrador:u.papel==="admin",ativo:u.ativo!==false,permissoes:u.papel==="admin"?MODS.reduce(function(a,m){a[m.k]=m.lv[m.lv.length-1];return a;},{}):MODS.reduce(function(a,m){a[m.k]=(u.perm||{})[m.k]||"nenhum";return a;},{}),senha_provisoria:!!u.trocar,criado_em:u.criado||null};
+      if(withH&&u.pw)o.senha_hash={algoritmo:"PBKDF2-SHA256",iteracoes:u.pw.it,sal_base64:u.pw.salt,hash_base64:u.pw.hash};return o;})};}
+  document.getElementById("uxj").onclick=function(){share("usuarios-"+today()+".json",JSON.stringify(expObj(document.getElementById("uxh").checked),null,2),"application/json");};
+  document.getElementById("uxc").onclick=function(){var rows=[["nome","email","perfil","ativo"].concat(MODS.map(function(m){return m.k;})).join(";")];
+    expObj(false).usuarios.forEach(function(u){rows.push([csvq(u.nome),u.email,u.perfil,u.ativo?"sim":"não"].concat(MODS.map(function(m){return u.permissoes[m.k];})).join(";"));});share("usuarios-"+today()+".csv","﻿"+rows.join("\r\n"),"text/csv");};
+  document.getElementById("uim").onchange=function(e){var fl=e.target.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){var m=document.getElementById("uimm"),L=[],txt=String(rd.result).replace(/^﻿/,"");
+    try{if(/^\s*[\[{]/.test(txt)){var j=JSON.parse(txt);(j.usuarios||j.users||j).forEach(function(x){L.push({nome:x.nome||x.name,email:x.email||x.mail,perfil:x.perfil||x.profile||""});});}
+      else{var ln=txt.split(/\r?\n/).filter(function(x){return x.trim();}),sep=ln[0].indexOf(";")>=0?";":",",hd=ln[0].toLowerCase().split(sep).map(function(x){return x.trim().replace(/"/g,"");}),iN=hd.indexOf("nome"),iE=hd.indexOf("email"),iP=hd.indexOf("perfil");if(iE<0)iE=hd.indexOf("e-mail");
+        if(iN<0||iE<0)throw new Error("O .csv precisa das colunas nome e email.");ln.slice(1).forEach(function(r){var c=r.split(sep).map(function(x){return x.trim().replace(/^"|"$/g,"");});L.push({nome:c[iN],email:c[iE],perfil:iP>=0?c[iP]:""});});}
+      var nn=0,up=0,ig=[];L.forEach(function(x){var em=String(x.email||"").trim().toLowerCase(),nm=String(x.nome||"").trim();if(!emailOk(em)||!nm){ig.push(em||nm||"?");return;}if(!domOk(em)){ig.push(em);return;}
+        var pf=String(x.perfil||"").toLowerCase().indexOf("admin")===0?"admin":String(x.perfil||"").toLowerCase().indexOf("consult")===0?"consulta":"analista";
+        var u=users().filter(function(y){return y.email.toLowerCase()===em;})[0];
+        if(u){if(u.id===cur().id){u.nome=nm;}else{u.nome=nm;if(x.perfil){u.papel=pf==="admin"?"admin":"usuario";u.perm=pf==="admin"?{}:JSON.parse(JSON.stringify(PRESET[pf]));}}u.alt_por=me();u.alt_em=today();up++;}
+        else{DB.users.push({id:uid("u"),nome:nm,email:em,papel:pf==="admin"?"admin":"usuario",perm:pf==="admin"?{}:JSON.parse(JSON.stringify(PRESET[pf])),ativo:true,pw:null,trocar:true,criado:today(),criado_por:me()});nn++;}});
+      save();vAcc();document.getElementById("uimm").innerHTML='<div class="msg ok">Importação: '+nn+' novos, '+up+' atualizados'+(ig.length?', '+ig.length+' ignorados (e-mail inválido ou domínio não permitido): '+esc(ig.slice(0,6).join(", "))+(ig.length>6?"…":""):'')+'.</div>';}
+    catch(err){m.innerHTML='<div class="msg err">Não foi possível importar: '+esc(err.message||"arquivo inválido")+'</div>';}};rd.readAsText(fl);};
+  if(!st.uform)return;
+  var f=document.getElementById("uform");
+  function keepVals(){st.uval={n:document.getElementById("un").value,e:document.getElementById("ue").value};}
+  document.getElementById("upf").onclick=function(e){var b=e.target.closest("button");if(!b)return;keepVals();st.upf=b.dataset.v;if(PRESET[st.upf])st.uperm=JSON.parse(JSON.stringify(PRESET[st.upf]));vAcc();};
+  f.querySelectorAll("[data-pm]").forEach(function(s){s.onchange=function(){st.uperm[s.dataset.pm]=s.value;var p="pers";for(var k in PRESET){if(MODS.every(function(m){return (st.uperm[m.k]||"nenhum")===PRESET[k][m.k];}))p=k;}if(p!==st.upf){keepVals();st.upf=p;vAcc();}};});
+  document.getElementById("ucx").onclick=back;
+  var ud=document.getElementById("udel");if(ud)ud.onclick=function(){keepVals();st.udel=true;vAcc();};var un=document.getElementById("udn");if(un)un.onclick=function(){st.udel=false;vAcc();};
+  var uy=document.getElementById("udy");if(uy)uy.onclick=function(){if(ed.papel==="admin"&&users().filter(function(x){return x.papel==="admin"&&x.ativo!==false;}).length<=1){toast("Não é possível excluir o único administrador.");return;}
+    DB.users=DB.users.filter(function(x){return x.id!==ed.id;});save();toast("Usuário excluído.");back();};
+  document.getElementById("usv").onclick=function(){var b=this,m=document.getElementById("um"),nm=document.getElementById("un").value.trim(),em=document.getElementById("ue").value.trim().toLowerCase(),p1=document.getElementById("up1").value,p2=document.getElementById("up2").value,at=document.getElementById("uat"),er="";
+    var ativo=at?at.checked:true,adm=st.upf==="admin",self=ed&&cur()&&ed.id===cur().id;
+    if(!nm)er="Informe o nome.";else if(!emailOk(em))er="E-mail inválido.";else if(!domOk(em))er="Use um e-mail da empresa ("+doms().join(", ")+").";
+    else if(users().some(function(x){return x.email.toLowerCase()===em&&(!ed||x.id!==ed.id);}))er="Já existe um usuário com este e-mail.";
+    else if(!ed&&!p1)er="Defina uma senha provisória.";else if(p1&&pwRule(p1))er=pwRule(p1);else if(p1!==p2)er="As duas senhas não são iguais.";
+    else if(self&&(!adm||!ativo))er="Você não pode tirar o seu próprio acesso de administrador nem se desativar.";
+    else if(ed&&ed.papel==="admin"&&(!adm||!ativo)&&users().filter(function(x){return x.papel==="admin"&&x.ativo!==false;}).length<=1)er="É preciso ter pelo menos um administrador ativo.";
+    if(er){m.innerHTML='<div class="msg err">'+esc(er)+'</div>';return;}
+    b.disabled=true;b.textContent="Salvando…";(p1?pwHash(p1):Promise.resolve(null)).then(function(h){var u=ed;if(!u){u={id:uid("u"),criado:today(),criado_por:me()};DB.users.push(u);}
+      u.nome=nm;u.email=em;u.papel=adm?"admin":"usuario";u.perm=adm?{}:JSON.parse(JSON.stringify(st.uperm||{}));u.ativo=ativo;u.alt_por=me();u.alt_em=today();
+      if(h){u.pw=h;u.trocar=!self;}save();toast(ed?"Usuário atualizado.":"Usuário cadastrado.");back();})
+     .catch(function(e){b.disabled=false;b.textContent="Salvar";m.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';});};}
 // ---------- navegação ----------
 var view=document.getElementById("view"),tab="reg",st={sel:null,detail:null,form:null,q:"",fc:"",fo:"open",del:null,rd:null,rh:null,pend:[]};
-function go(t){tab=t;st.del=null;st.mdel=null;st.mdec=null;st.ndel=null;st.cdel=null;var DOC={mat:["MATERIAIS E EPIs","Pedidos semanais · Solicitação"],chk:["CHECKLIST DIÁRIO","Rotina de registros da produção"],rel:["RELATÓRIO","Temperatura das salas · PDF"],dados:["DADOS E BACKUP","Todos os módulos"]};var dc=DOC[t]||["CONTROLE DE TEMPERATURA","Produção · Salas de germinação"];document.getElementById("docb").textContent=dc[0];document.getElementById("docs").textContent=dc[1];document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t?"true":"false");});
-  document.getElementById("ttl").textContent={reg:"Registrar temperatura",lotes:"Lotes de produção",mat:"Materiais e EPIs",chk:"Checklist diário",rel:"Gerar relatório",dados:"Dados e backup"}[t];document.getElementById("sub").textContent={reg:"Temperatura da sala de germinação por lote · D1 = dia da inoculação",lotes:"Acompanhamento da germinação até a transferência (D14 em dia útil)",mat:"A analista monta a lista · você confirma: solicitado ou não solicitado",chk:"Rotina de registros do dia · toque em cada item concluído",rel:"Gráficos de temperatura dos lotes e observações do checklist · PDF gerado no celular",dados:"Backup, planilhas e restauração dos dados deste aparelho"}[t];stat();document.getElementById("gear").setAttribute("aria-pressed",t==="dados"?"true":"false");render();window.scrollTo(0,0);}
+function go(t){if(authGate())return;t=allowTab(t);tab=t;st.del=null;st.mdel=null;st.mdec=null;st.ndel=null;st.cdel=null;var DOC={mat:["MATERIAIS E EPIs","Pedidos semanais · Solicitação"],chk:["CHECKLIST DIÁRIO","Rotina de registros da produção"],acessos:["GESTÃO DE ACESSOS","Usuários e permissões"],rel:["RELATÓRIO","Temperatura das salas · PDF"],dados:["DADOS E BACKUP","Todos os módulos"]};var dc=DOC[t]||["CONTROLE DE TEMPERATURA","Produção · Salas de germinação"];document.getElementById("docb").textContent=dc[0];document.getElementById("docs").textContent=dc[1];document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t?"true":"false");});
+  document.getElementById("ttl").textContent={reg:"Registrar temperatura",lotes:"Lotes de produção",mat:"Materiais e EPIs",chk:"Checklist diário",acessos:"Gestão de acessos",rel:"Gerar relatório",dados:"Dados e backup"}[t];document.getElementById("sub").textContent={reg:"Temperatura da sala de germinação por lote · D1 = dia da inoculação",lotes:"Acompanhamento da germinação até a transferência (D14 em dia útil)",mat:"A analista monta a lista · você confirma: solicitado ou não solicitado",chk:"Rotina de registros do dia · toque em cada item concluído",acessos:"Cadastre usuários pelo e-mail da empresa e defina o que cada um pode ver e editar",rel:"Gráficos de temperatura dos lotes e observações do checklist · PDF gerado no celular",dados:"Backup, planilhas e restauração dos dados deste aparelho"}[t];stat();document.getElementById("gear").setAttribute("aria-pressed",t==="dados"?"true":"false");render();window.scrollTo(0,0);}
 document.getElementById("gear").onclick=function(){go("dados");};
 document.querySelector("nav.tabs").onclick=function(e){var b=e.target.closest("button");if(b){if(b.dataset.t==="lotes"){st.detail=null;st.form=null;}if(b.dataset.t==="mat"){st.mform=null;st.mwk=null;}if(b.dataset.t==="chk")st.cd=null;go(b.dataset.t);}};
-function render(){if(tab==="reg")vReg();else if(tab==="lotes"){if(st.form)vForm();else if(st.detail)vLot();else vList();}else if(tab==="mat")vMat();else if(tab==="chk")vChk();else if(tab==="rel")vRel();else vDados();}
+function render(){if(authGate())return;if(!tabOk(tab)){go(allowTab(tab));return;}if(tab==="acessos"){vAcc();return;}if(tab==="reg")vReg();else if(tab==="lotes"){if(st.form)vForm();else if(st.detail)vLot();else vList();}else if(tab==="mat")vMat();else if(tab==="chk")vChk();else if(tab==="rel")vRel();else vDados();}
 // ---------- Registrar ----------
 function pendHtml(){return (st.pend||[]).map(function(p,i){return '<div class="ph"><img src="'+p.url+'" alt="Foto a salvar"><span>nova</span><button class="x" type="button" data-pr="'+i+'" aria-label="Remover foto">✕</button></div>';}).join("");}
 function bindPend(){var b=document.getElementById("rpend");if(!b)return;b.innerHTML=pendHtml();b.querySelectorAll("[data-pr]").forEach(function(x){x.onclick=function(){var p=st.pend.splice(+x.dataset.pr,1)[0];if(p)URL.revokeObjectURL(p.url);bindPend();};});}
@@ -650,7 +822,7 @@ function vReg(){
   if(st.sel&&!A.some(function(l){return l.id===st.sel;}))st.sel=null;
   if(!st.sel&&A.length)st.sel=A[0].id;
   var h='<div class="card"><div class="fl">1. Escolha o lote em acompanhamento</div>';
-  if(!A.length)h+='<p class="muted">Nenhum lote em acompanhamento. Cadastre um lote em <b>Lotes › Novo lote</b>.</p><button class="btn pri" id="gonew" type="button">＋ Novo lote</button></div>';
+  if(!A.length)h+='<p class="muted">Nenhum lote em acompanhamento. Cadastre um lote em <b>Lotes › Novo lote</b>.</p><button class="btn pri" id="gonew" type="button" data-need="lotes:editar">＋ Novo lote</button></div>';
   else{
     h+='<div class="list" id="ll">'+A.map(function(l){var D=Dday(l,today());return '<button class="item" type="button" data-id="'+l.id+'" aria-pressed="'+(st.sel===l.id)+'"><b>'+esc(lotName(l))+'</b><span class="r">D'+D+' hoje</span><span class="s">'+esc(where(l))+' · inoc. '+dm(l.ino)+(prev(l)?' · '+prevTxt(l,true):'')+'</span><span class="r">'+reads(l).length+' leit.</span></button>';}).join("")+'</div></div>';
     var l=getLot(st.sel),d=st.rd||today();
@@ -694,7 +866,7 @@ function vReg(){
 function table(l,rs,del){
   return '<div class="tw"><table><thead><tr><th>Dia</th><th>Data</th><th>Hora</th><th>°C</th><th>UR</th><th>Fonte</th>'+(del?'<th></th>':'')+'</tr></thead><tbody>'+
   rs.slice().reverse().map(function(r){var fd=fotos(l).filter(function(f){return f.d===r.d;});return '<tr><td class="n"><b>D'+Dday(l,r.d)+'</b>'+(fd.length?' <button class="btn sm" type="button" data-tf="'+r.d+'" aria-label="Ver foto da matriz deste dia" style="padding:2px 6px">📷'+(fd.length>1?fd.length:'')+'</button>':'')+'</td><td class="num">'+dm(r.d)+' '+dow(r.d)+(FER[r.d]?" (fer.)":"")+'</td><td class="num">'+esc(r.h||"–")+'</td><td class="n">'+f1(r.t)+'</td><td class="n">'+(r.u==null||r.u===""?"–":r.u)+'</td><td><span class="tag'+(r.f==="aparelho"?" a":r.f==="manual"?" m":"")+'">'+(r.f==="manual"?"celular":r.f)+'</span>'+(r.s?' <span class="small muted">'+esc(r.s)+'</span>':'')+(r.o?' <span class="small muted">'+esc(r.o)+'</span>':'')+'</td>'+
-  (del?'<td>'+(st.del===r.id?'<button class="btn sm dan" data-dy="'+r.id+'">Apagar</button> <button class="btn sm" data-dn>Não</button>':'<button class="btn sm" data-del="'+r.id+'" aria-label="Apagar leitura">✕</button>')+'</td>':'')+'</tr>';}).join("")+'</tbody></table></div>';}
+  (del?'<td>'+(st.del===r.id?'<button class="btn sm dan" data-dy="'+r.id+'">Apagar</button> <button class="btn sm" data-dn>Não</button>':'<button class="btn sm" data-need="temp:editar" data-del="'+r.id+'" aria-label="Apagar leitura">✕</button>')+'</td>':'')+'</tr>';}).join("")+'</tbody></table></div>';}
 // ---------- Lotes ----------
 function vList(){
   var cep={};DB.lots.forEach(function(l){cep[l.cepa.split(" ")[0]]=1;});
@@ -702,7 +874,7 @@ function vList(){
   var L=DB.lots.filter(function(l){if(st.fo==="open"&&!open(l))return false;if(st.fo==="closed"&&open(l))return false;if(st.fc&&l.cepa.split(" ")[0]!==st.fc)return false;
     if(q){var hay=(lotName(l)+" "+where(l)).toLowerCase();if(q.split(/\s+/).some(function(w){return hay.indexOf(w)<0;}))return false;}return true;})
     .sort(function(a,b){return a.ino<b.ino?1:a.ino>b.ino?-1:0;});
-  view.innerHTML='<button class="btn pri" id="nl" type="button">＋ Novo lote</button>'+
+  view.innerHTML='<button class="btn pri" id="nl" type="button" data-need="lotes:editar">＋ Novo lote</button>'+
    '<input type="search" id="lq" placeholder="Buscar lote (ex.: 143, IF)" value="'+esc(st.q)+'">'+
    '<div class="chips">'+[["open","Em acompanhamento"],["closed","Encerrados (transferidos)"],["all","Todos"]].map(function(c){return '<button class="chip" data-o="'+c[0]+'" aria-pressed="'+(st.fo===c[0])+'">'+c[1]+'</button>';}).join("")+'</div>'+
    '<div class="chips"><button class="chip" data-c="" aria-pressed="'+(!st.fc)+'">Todas as cepas</button>'+Object.keys(cep).map(function(c){return '<button class="chip" data-c="'+esc(c)+'" aria-pressed="'+(st.fc===c)+'">'+esc(c)+'</button>';}).join("")+'</div>'+
@@ -731,13 +903,13 @@ function vLot(){
    stats(l,rs)+(rs.length>1?legend(rs)+legendPrev(l)+chart(l,rs):'<p class="muted">'+(rs.length?'Só uma leitura até agora (D'+Dday(l,rs[0].d)+': '+f1(rs[0].t)+' °C).':'Ainda sem leituras. Registre na aba Registrar.')+'</p>')+
    ((nw||fe.length)?'<p class="small muted"><b>No período:</b> '+nw+' dias de sábado/domingo'+(fe.length?' · feriados: '+fe.join(", "):'')+'</p>':'')+
    (l.obs?'<p class="small muted">'+esc(l.obs)+'</p>':'')+
-   (open(l)?'<div class="row2"><button class="btn pri" id="reg" type="button" style="font-size:.95rem;padding:11px">Registrar leitura</button><button class="btn" id="tr" type="button">Registrar transferência</button></div>':'<div class="row2"><button class="btn" id="reab" type="button">Reabrir acompanhamento</button><button class="btn" id="ed2" type="button">Editar lote</button></div>')+
-   '<div id="trbox"></div>'+(open(l)?'<button class="btn" id="ed" type="button">Editar lote</button>':'')+'</div>';
+   (open(l)?'<div class="row2"><button class="btn pri" id="reg" type="button" style="font-size:.95rem;padding:11px" data-need="temp:editar">Registrar leitura</button><button class="btn" id="tr" type="button" data-need="lotes:editar">Registrar transferência</button></div>':'<div class="row2"><button class="btn" id="reab" type="button" data-need="lotes:editar">Reabrir acompanhamento</button><button class="btn" id="ed2" type="button" data-need="lotes:editar">Editar lote</button></div>')+
+   '<div id="trbox"></div>'+(open(l)?'<button class="btn" id="ed" type="button" data-need="lotes:editar">Editar lote</button>':'')+'</div>';
   var fl=fotos(l),pdv=open(l)?today():l.transf;
   h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Fotos da matriz</h3><span class="small muted">'+fl.length+(fl.length===1?' foto':' fotos')+'</span></div>'+
    (fl.length?'<div class="gal">'+fl.map(function(f,i){return '<button class="ph" type="button" data-fv="'+i+'"><img data-fid="'+f.id+'" alt="Matriz D'+Dday(l,f.d)+'"><span>D'+Dday(l,f.d)+' · '+dm(f.d)+'</span></button>';}).join("")+'</div>':'<p class="small muted">Nenhuma foto da matriz ainda.</p>')+
-   '<div class="row2"><label class="f">Data da foto<input type="date" id="pd" value="'+pdv+'" min="'+l.ino+'" max="'+today()+'"></label><div class="dline" style="align-self:end"><span class="dbig" id="pdd" style="font-size:1.4rem">D'+Dday(l,pdv)+'</span></div></div>'+
-   '<label class="f">Observação da foto (opcional)<input id="po" maxlength="160" placeholder="ex.: micélio uniforme, sem contaminação"></label>'+pickBtns("lp")+'</div>';
+   '<div data-need="temp:editar" style="display:flex;flex-direction:column;gap:12px"><div class="row2"><label class="f">Data da foto<input type="date" id="pd" value="'+pdv+'" min="'+l.ino+'" max="'+today()+'"></label><div class="dline" style="align-self:end"><span class="dbig" id="pdd" style="font-size:1.4rem">D'+Dday(l,pdv)+'</span></div></div>'+
+   '<label class="f">Observação da foto (opcional)<input id="po" maxlength="160" placeholder="ex.: micélio uniforme, sem contaminação"></label>'+pickBtns("lp")+'</div></div>';
   if(rs.length)h+='<div class="card"><h3>Leituras do lote</h3>'+table(l,rs,true)+'</div>';
   view.innerHTML=h;hydrate(view);
   document.getElementById("pd").onchange=function(e){document.getElementById("pdd").textContent=e.target.value?"D"+Dday(l,e.target.value):"";};
@@ -810,17 +982,17 @@ function backupText(withPh){var o=JSON.parse(JSON.stringify(DB));if(!withPh){o.f
 function csvq(s){return '"'+String(s==null?"":s).replace(/"/g,'""')+'"';}
 function vDados(){
   var man=DB.readings.filter(function(r){return r.f==="manual";}).length;
-  view.innerHTML=msCard()+'<div class="card"><h2>'+(linked()?'Dados neste celular':'Os dados ficam só neste celular')+'</h2><p class="small muted">O app funciona sem internet. '+(linked()?'Tudo fica guardado neste aparelho e é enviado para a pasta do OneDrive quando houver internet.':'Lotes e leituras ficam guardados no navegador deste aparelho.')+(mem?' <b style="color:var(--warn)">Este navegador não está deixando salvar: exporte o backup antes de fechar.</b>':'')+'</p>'+
+  view.innerHTML=accountCard()+'<div data-need="admin">'+msCard()+'</div><div class="card" data-need="dados:permitir"><h2>'+(linked()?'Dados neste celular':'Os dados ficam só neste celular')+'</h2><p class="small muted">O app funciona sem internet. '+(linked()?'Tudo fica guardado neste aparelho e é enviado para a pasta do OneDrive quando houver internet.':'Lotes e leituras ficam guardados no navegador deste aparelho.')+(mem?' <b style="color:var(--warn)">Este navegador não está deixando salvar: exporte o backup antes de fechar.</b>':'')+'</p>'+
    '<div class="stats"><div><div class="k">Lotes</div><div class="v">'+DB.lots.length+'</div></div><div><div class="k">Em acomp.</div><div class="v">'+DB.lots.filter(open).length+'</div></div><div><div class="k">Leituras</div><div class="v">'+DB.readings.length+'</div></div><div><div class="k">Fotos</div><div class="v">'+(DB.fotos||[]).length+'</div></div></div>'+
    '<p class="small muted">'+man+' leituras registradas no celular · <span id="esp">calculando espaço usado…</span></p>'+
    '<p class="small muted">Último salvamento: '+(DB.saved?new Date(DB.saved).toLocaleString("pt-BR"):"–")+'</p></div>'+
-   '<div class="card"><h3>Este celular</h3><label class="f">Nome de quem usa este celular<div class="row2"><input id="dme" maxlength="40" value="'+esc(me())+'" placeholder="ex.: Lucas"><button class="btn" id="dmes" type="button">Salvar</button></div></label><p class="small muted">Aparece nos pedidos de materiais e nas confirmações de "solicitado".</p></div>'+
-   '<div class="card"><h3>Backup e planilhas</h3><p class="small muted">Faça o backup toda semana. O .json guarda tudo e pode ser carregado em outro celular; os .csv abrem no Excel.</p>'+
+   '<div class="card" data-auth><h3>Este celular</h3><label class="f">Nome de quem usa este celular<div class="row2"><input id="dme" maxlength="40" value="'+esc(me())+'" placeholder="ex.: Lucas"><button class="btn" id="dmes" type="button">Salvar</button></div></label><p class="small muted">Aparece nos pedidos de materiais e nas confirmações de "solicitado".</p></div>'+
+   '<div class="card" data-need="dados:permitir"><h3>Backup e planilhas</h3><p class="small muted">Faça o backup toda semana. O .json guarda tudo e pode ser carregado em outro celular; os .csv abrem no Excel.</p>'+
    '<button class="btn pri" id="bj" type="button">Exportar backup com fotos (.json)</button><button class="btn" id="bj2" type="button">Exportar backup sem fotos (arquivo menor)</button><button class="btn" id="bc" type="button">Planilha de leituras por lote (.csv)</button><button class="btn" id="bl" type="button">Planilha de lotes (.csv)</button><button class="btn" id="bm" type="button">Planilha de materiais e EPIs (.csv)</button><button class="btn" id="bk2" type="button">Planilha do checklist diário (.csv)</button></div>'+
-   '<div class="card"><h3>Carregar backup</h3><p class="small muted">Junta o backup com o que já está no celular, sem duplicar lotes, leituras ou fotos.</p><input type="file" id="fi" accept=".json,application/json"><div id="fim"></div></div>'+
-   '<div class="card"><h3>Recomeçar</h3><div id="rz"><button class="btn dan" id="rb" type="button">Apagar dados deste celular</button></div><p class="small muted">Apaga as leituras, lotes e fotos registrados neste celular. Materiais, checklist e observações são mantidos. Exporte o backup antes.</p></div>';
+   '<div class="card" data-need="dados:permitir"><h3>Carregar backup</h3><p class="small muted">Junta o backup com o que já está no celular, sem duplicar lotes, leituras ou fotos.</p><input type="file" id="fi" accept=".json,application/json"><div id="fim"></div></div>'+
+   '<div class="card" data-need="admin"><h3>Recomeçar</h3><div id="rz"><button class="btn dan" id="rb" type="button">Apagar dados deste celular</button></div><p class="small muted">Apaga as leituras, lotes e fotos registrados neste celular. Materiais, checklist e observações são mantidos. Exporte o backup antes.</p></div>';
   var stamp=today();
-  bindMs();
+  bindMs();bindAccount();
   try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){var el=document.getElementById("esp");if(el)el.textContent="espaço usado: "+(e.usage/1048576).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB";});else document.getElementById("esp").textContent="";}catch(e){}
   [["bj",true],["bj2",false]].forEach(function(x){document.getElementById(x[0]).onclick=function(){var b=this,t=b.textContent;b.disabled=true;b.textContent="Gerando backup…";
     backupText(x[1]).then(function(txt){b.disabled=false;b.textContent=t;share("hbbio-rotina-producao-backup-"+(x[1]?"":"sem-fotos-")+stamp+".json",txt,"application/json");}).catch(function(){b.disabled=false;b.textContent=t;toast("Não foi possível gerar o backup.");});};});
@@ -847,16 +1019,18 @@ function vDados(){
       x.readings.forEach(function(r){if(!ri[r.id]){DB.readings.push(r);nr++;}});
       var pi={},npd=0;DB.pedidos=DB.pedidos||[];DB.pedidos.forEach(function(p,k){pi[p.id]=k;});(x.pedidos||[]).forEach(function(p){if(pi[p.id]==null){DB.pedidos.push(p);npd++;}else if((p.up||0)>(DB.pedidos[pi[p.id]].up||0))DB.pedidos[pi[p.id]]=p;});
       var ni={};DB.mobs=DB.mobs||[];DB.mobs.forEach(function(n,k){ni[n.id]=k;});(x.mobs||[]).forEach(function(n){if(ni[n.id]==null)DB.mobs.push(n);else if((n.up||0)>(DB.mobs[ni[n.id]].up||0))DB.mobs[ni[n.id]]=n;});
-      [["chk","chk"],["cobs","cobs"]].forEach(function(kk){var K=kk[0],ix={};DB[K]=DB[K]||[];DB[K].forEach(function(c,j){ix[c.id]=j;});(x[K]||[]).forEach(function(c){if(ix[c.id]==null)DB[K].push(c);else if((c.up||0)>(DB[K][ix[c.id]].up||0))DB[K][ix[c.id]]=c;});});
+      [["chk","chk"],["cobs","cobs"],["users","users"],["conf","conf"]].forEach(function(kk){var K=kk[0],ix={};DB[K]=DB[K]||[];DB[K].forEach(function(c,j){ix[c.id]=j;});(x[K]||[]).forEach(function(c){if(ix[c.id]==null)DB[K].push(c);else if((c.up||0)>(DB[K][ix[c.id]].up||0))DB[K][ix[c.id]]=c;});});
       var fi={};(DB.fotos||[]).forEach(function(f){fi[f.id]=1;});var nf=(x.fotos||[]).filter(function(f){return !fi[f.id]&&x.fotosData&&x.fotosData[f.id];});save();
       m.innerHTML='<div class="msg mid">Carregando fotos…</div>';
       nf.reduce(function(pr,f){return pr.then(function(){var dd=x.fotosData[f.id];return fput({id:f.id,blob:unb64(dd.img),th:unb64(dd.th)}).then(function(){DB.fotos.push({id:f.id,lot:f.lot,d:f.d,h:f.h,o:f.o||""});});});},Promise.resolve())
        .then(function(){save();m.innerHTML='<div class="msg ok">Backup carregado: '+nl+' lotes, '+nr+' leituras, '+nf.length+' fotos e '+npd+' pedidos de materiais novos.</div>';})
        .catch(function(){save();m.innerHTML='<div class="msg err">Lotes e leituras carregados, mas algumas fotos não couberam neste aparelho.</div>';});}catch(err){m.innerHTML='<div class="msg err">Este arquivo não é um backup do app.</div>';}};rd.readAsText(f);};
   document.getElementById("rb").onclick=function(){document.getElementById("rz").innerHTML='<div class="confirm">Apagar tudo o que foi registrado neste celular? <button class="btn sm dan" id="ry" type="button">Apagar</button><button class="btn sm" id="rn" type="button">Cancelar</button></div>';
-    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){if(linked()){fdelIds((DB.fotos||[]).map(function(f){return f.id;})).catch(function(){});DB={v:2,lots:[],readings:[],fotos:[],pedidos:[],mobs:[],chk:[],cobs:[],tomb:[]};save({sync:true});SY.et={};SY.full=true;SY.upl={};ssSet();toast("Dados apagados deste celular. Baixando de novo da pasta…");vDados();syncNow();return;}dropFotos(function(){return true;});var keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;save();toast("Dados de temperatura restaurados.");vDados();};};
+    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){if(linked()){fdelIds((DB.fotos||[]).map(function(f){return f.id;})).catch(function(){});DB={v:2,lots:[],readings:[],fotos:[],pedidos:[],mobs:[],chk:[],cobs:[],users:DB.users||[],conf:DB.conf||[],tomb:[]};save({sync:true});SY.et={};SY.full=true;SY.upl={};ssSet();toast("Dados apagados deste celular. Baixando de novo da pasta…");vDados();syncNow();return;}dropFotos(function(){return true;});var keepU=DB.users||[],keepF=DB.conf||[],keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;DB.users=keepU;DB.conf=keepF;save();toast("Dados de temperatura restaurados.");vDados();};};
 }
 load();SNAP=snapTake();stat();
+new MutationObserver(function(){gateEls(view);}).observe(view,{childList:true,subtree:true});
+new MutationObserver(function(){gateEls(document.getElementById("viewer"));}).observe(document.getElementById("viewer"),{childList:true,subtree:true});
 document.getElementById("sbarb").onclick=function(){msLogin(SY.user&&SY.user.mail);};
 msHandleRedirect().then(function(back){var t=tab||"reg";if(back&&SY.user&&!SY.fld)t="dados";go(t);syncUI();if(back)render();if(linked())schedSync(back?300:1500);});
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){navigator.serviceWorker.register("sw.js").catch(function(){});}
