@@ -157,13 +157,13 @@ label.btn,a.btn{display:block;text-decoration:none}
 "use strict";
 var KEY="lotes-temp-v2",DAY=864e5;
 var LNAME={1:"BB",2:"MA",3:"TH"},SALAS={1:["G1","G2","G3","G4","G5","G6"],2:["G1","G2","G3","G4","G5"],3:["G1","G2"]};
-var CEPAS=["IF","IBCB66","1420","TV 1275","TV 1276","TH"],CEPA_LINHA={"IF":1,"IBCB66":2,"1420":2,"TV 1275":3,"TV 1276":3,"TV":3,"TH":3};
+var CEPAS=["IF","IBCB66","1420","MA","TV 1275","TV 1276","TH"],CEPA_LINHA={"IF":1,"IBCB66":2,"1420":2,"MA":2,"TV 1275":3,"TV 1276":3,"TV":3,"TH":3};
 var FER={"2026-09-07":"Independência","2026-10-12":"N. Sra. Aparecida","2026-11-02":"Finados","2026-11-15":"Proclamação da República","2026-11-20":"Consciência Negra","2026-12-25":"Natal","2027-01-01":"Confraternização Universal","2027-02-08":"Carnaval","2027-02-09":"Carnaval","2027-03-26":"Sexta-feira Santa","2027-04-21":"Tiradentes","2027-05-01":"Dia do Trabalho","2027-05-27":"Corpus Christi","2027-09-07":"Independência","2027-10-12":"N. Sra. Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República","2027-11-20":"Consciência Negra","2027-12-25":"Natal"};
-var PREV_DIA=14,PREV_CEPAS=["IF","IBCB66","1420","TV"];
+var PREV_DIA=14,PREV_CEPAS=["IF","IBCB66","1420","MA","TV"];
 var DOW=["dom","seg","ter","qua","qui","sex","sáb"];
 var DB,mem=false;
-function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.tomb=DB.tomb||[];DB.users=DB.users||[];DB.conf=DB.conf||[];DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
-  DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=[];DB.chk=[];DB.cobs=[];DB.users=[];DB.conf=[];save(true);}
+function load(){try{var s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);DB.tomb=DB.tomb||[];DB.users=DB.users||[];DB.conf=DB.conf||[];DB.lobs=DB.lobs||[];DB.fotos=DB.fotos||[];DB.pedidos=DB.pedidos||[];DB.chk=DB.chk||[];DB.cobs=DB.cobs||[];return;}}catch(e){mem=true;}
+  DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=[];DB.chk=[];DB.cobs=[];DB.users=[];DB.conf=[];DB.lobs=[];save(true);}
 function save(silent){if(silent&&silent.sync){SNAP=snapTake();}else if(typeof stampChanges==="function"&&DB)stampChanges();DB.saved=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(DB));mem=false;}catch(e){mem=true;if(!silent)toast("Não foi possível salvar no aparelho. Exporte um backup.");}stat();}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -370,7 +370,7 @@ function vChk(){
   var d=st.cd||today(),n=ckDone(d),u=me(),nl=DB.readings.filter(function(r){return r.d===d&&r.f==="manual";}).length;
   var h='';
   if(!u)h+='<div class="card" style="border-color:var(--brand-2)"><h3>Quem está usando este celular?</h3><p class="small muted">O nome aparece em cada item marcado e nas observações.</p><div class="row2"><input id="cme" maxlength="40" placeholder="ex.: Ana"><button class="btn pri" id="cmes" type="button" style="font-size:.95rem;padding:10px">Salvar nome</button></div></div>';
-  h+='<div class="card"><div class="wk"><button class="btn sm" id="cp" type="button" aria-label="Dia anterior">‹</button><b>'+(d===today()?'Hoje · ':'')+dow(d)+' '+dmy(d)+'</b><button class="btn sm" id="cn" type="button" aria-label="Próximo dia"'+(d>=today()?' disabled':'')+'>›</button></div>'+
+  h+='<div class="card"><label class="f">Ir para a data<input type="date" id="cdp" value="'+d+'" max="'+today()+'"></label><div class="wk"><button class="btn sm" id="cp" type="button" aria-label="Dia anterior">‹</button><b>'+(d===today()?'Hoje · ':'')+dow(d)+' '+dmy(d)+'</b><button class="btn sm" id="cn" type="button" aria-label="Próximo dia"'+(d>=today()?' disabled':'')+'>›</button></div>'+
    (!util(d)?'<p class="msg mid">'+esc(motivo(d).replace(/^./,function(c){return c.toUpperCase();}))+': dia sem expediente.</p>':'')+
    '<div style="display:flex;justify-content:space-between;font-size:.85rem;font-weight:700"><span>'+n+' de '+CHK.length+' concluídos</span><span class="muted">'+Math.round(n/CHK.length*100)+'%</span></div><div class="prog"><i style="width:'+(n/CHK.length*100)+'%"></i></div>'+
    '<div class="list" id="cks" data-ro="chk:editar">'+CHK.map(function(i){var c=ckRec(d,i.k),ok=c&&c.ok;
@@ -384,6 +384,7 @@ function vChk(){
   view.innerHTML=h;badgeC();
   var cm=document.getElementById("cmes");if(cm)cm.onclick=function(){var v=document.getElementById("cme").value.trim();if(!v){toast("Digite seu nome.");return;}setMe(v);vChk();};
   document.getElementById("cp").onclick=function(){st.cd=iso(md(d)-DAY);vChk();};
+  document.getElementById("cdp").onchange=function(e){var v=e.target.value;if(!v)return;if(v>today()){toast("Escolha uma data até hoje.");return;}st.cd=v===today()?null:v;vChk();};
   document.getElementById("cn").onclick=function(){st.cd=iso(md(d)+DAY);if(st.cd>=today())st.cd=null;vChk();};
   view.querySelectorAll("[data-cd]").forEach(function(b){b.onclick=function(){st.cd=b.dataset.cd===today()?null:b.dataset.cd;vChk();};});
   document.getElementById("cks").onclick=function(e){var b=e.target.closest("[data-ck]");if(!b)return;var k=b.dataset.ck,c=ckRec(d,k);
@@ -399,6 +400,9 @@ function vChk(){
 }
 // ---------- Relatório (PDF gerado no próprio celular, sem internet) ----------
 function safe(s){return String(s==null?"":s).replace(/[\u2713\u2714]/g,"v").replace(/[\u2192]/g,"->").replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u20AC]/g,"");}
+function periodObs(a,b){var O=(DB.cobs||[]).filter(function(o){return !o.del&&o.d>=a&&o.d<=b;}).map(function(o){return {d:o.d,h:o.h,por:o.por,txt:o.txt};});
+  (DB.lobs||[]).forEach(function(o){if(!o.del&&o.d>=a&&o.d<=b){var l=getLot(o.lot);O.push({d:o.d,h:o.h,por:o.por,txt:(l?"[Lote "+l.lote+" "+l.cepa+"] ":"")+o.txt});}});
+  return O.sort(function(o1,o2){return (o1.d+(o1.h||""))<(o2.d+(o2.h||""))?-1:1;});}
 function relLots(a,b){return DB.lots.filter(function(l){return l.ino&&l.ino<=b&&(!l.transf||l.transf>=a);}).sort(function(x,y){return (x.linha-y.linha)||(x.sala<y.sala?-1:x.sala>y.sala?1:0)||(x.ino<y.ino?-1:1);});}
 function relRow(l,a,b){var s=l.ino>a?l.ino:a,e=l.transf&&l.transf<b?l.transf:b,rs=reads(l).filter(function(r){return r.d>=s&&r.d<=e;}),v=rs.map(function(r){return +r.t;}),sm=0;v.forEach(function(x){sm+=x;});
   return {l:l,s:s,e:e,D1:Dday(l,s),D2:Dday(l,e),rs:rs,n:v.length,avg:v.length?sm/v.length:null,min:v.length?Math.min.apply(null,v):null,max:v.length?Math.max.apply(null,v):null};}
@@ -409,6 +413,8 @@ function relNotes(a,b){var ds=relDays(a,b),we=ds.filter(function(d){var k=new Da
 function f1n(x){return x==null?"–":f1(x);}
 function relRange(k){var t=today();return {hoje:[t,t],ontem:[iso(md(t)-DAY),iso(md(t)-DAY)],semana:[wk(t),t],d7:[iso(md(t)-6*DAY),t],d15:[iso(md(t)-14*DAY),t],mes:[t.slice(0,8)+"01",t]}[k];}
 function vRel(){
+  var md0=st.rmode||"per",sw='<div class="seg" id="rmode" style="margin-bottom:2px"><button type="button" data-v="per" aria-pressed="'+(md0==="per")+'">Por data ou período</button><button type="button" data-v="lote" aria-pressed="'+(md0==="lote")+'">Por lote (comparar)</button></div>';
+  if(md0==="lote"){var o=vRelLote();view.innerHTML=sw+o.h;o.bind();document.getElementById("rmode").onclick=function(e){var b=e.target.closest("button");if(b){st.rmode=b.dataset.v;vRel();}};return;}
   var t=today();if(!st.ra){st.ra=t;st.rb=t;}if(!st.rsel)st.rsel={};
   var a=st.ra,b=st.rb,one=a===b,L=relLots(a,b),sel=L.filter(function(l){return st.rsel[l.id]!==false;}),rows=sel.map(function(l){return relRow(l,a,b);});
   if(st.rch==null)st.rch=true;var lst=st.rlt==null?one:st.rlt;
@@ -418,13 +424,13 @@ function vRel(){
   h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>2. Lotes no período</h3><span class="small muted">'+sel.length+' de '+L.length+'</span></div>'+
    (L.length?'<div class="row2"><button class="btn sm" id="rall" type="button">Marcar todos</button><button class="btn sm" id="rnone" type="button">Desmarcar todos</button></div><div class="list">'+L.map(function(l){var on=st.rsel[l.id]!==false,n=reads(l).filter(function(r){return r.d>=a&&r.d<=b;}).length;
      return '<button class="ck" type="button" role="checkbox" aria-checked="'+on+'" data-rl="'+l.id+'" style="padding:9px 12px"><span class="bx" aria-hidden="true" style="width:30px;height:30px;font-size:1.1rem">'+(on?'✓':'')+'</span><b>'+esc(lotName(l))+'</b><span class="s">'+esc(where(l))+' · '+n+(n===1?' leitura':' leituras')+' no período'+(l.transf&&l.transf<=b?' · transferido '+dm(l.transf):'')+'</span></button>';}).join("")+'</div>':'<p class="small muted">Nenhum lote ativo neste período.</p>')+'</div>';
-  var obs=(DB.cobs||[]).filter(function(o){return !o.del&&o.d>=a&&o.d<=b;}).sort(function(o1,o2){return (o1.d+(o1.h||""))<(o2.d+(o2.h||""))?-1:1;}),cr=rows.filter(function(r){return r.n;}),sr=rows.filter(function(r){return !r.n;});
+  var obs=periodObs(a,b),cr=rows.filter(function(r){return r.n;}),sr=rows.filter(function(r){return !r.n;});
   h+='<div class="card"><h3>3. O que vai no PDF</h3>'+
-   '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="k">'+(one?'Lotes no gráfico do dia':'Gráficos de temperatura')+'</div><div class="v">'+cr.length+'</div></div><div><div class="k">Observações do checklist</div><div class="v">'+obs.length+'</div></div></div>'+
+   '<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="k">'+(one?'Lotes no gráfico do dia':'Gráficos de temperatura')+'</div><div class="v">'+cr.length+'</div></div><div><div class="k">Observações (checklist e lotes)</div><div class="v">'+obs.length+'</div></div></div>'+
    (sr.length?'<p class="small muted">Sem leitura no período (ficam fora do PDF): '+sr.map(function(r){return esc(r.l.lote+" "+r.l.cepa);}).join(", ")+'.</p>':'')+
    (obs.length?'<div class="list">'+obs.map(function(o){return '<div class="nt"><p>'+esc(o.txt)+'</p><span class="s"><span>'+dow(o.d)+' '+dm(o.d)+' · '+esc(o.por||"–")+(o.h?' · '+esc(o.h):'')+'</span></span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação escrita no checklist neste período.</p>')+
    '<button class="btn pri" id="rgen" type="button"'+(cr.length||obs.length?'':' disabled')+'>Gerar PDF</button><div id="rout"></div></div>';
-  view.innerHTML=h;
+  view.innerHTML=sw+h;document.getElementById("rmode").onclick=function(e){var b=e.target.closest("button");if(b){st.rmode=b.dataset.v;vRel();}};
   function setR(x,y){if(x>y){var z=x;x=y;y=z;}st.ra=x;st.rb=y;st.rlt=null;vRel();}
   document.getElementById("ra").onchange=function(e){if(e.target.value)setR(e.target.value,st.rb);};
   document.getElementById("rb").onchange=function(e){if(e.target.value)setR(st.ra,e.target.value);};
@@ -453,7 +459,7 @@ function buildPDF(a,b,rows,opt){var P=window.PDFLib,rgb=P.rgb,one=a===b,per=one?
     if(first){page.drawRectangle({x:0,y:y-68,width:W,height:68,color:C.yel});
       T("HB BIO · ROTINA DE PRODUÇÃO",M,y-17,7,B,C.brand);
       T("Temperatura dos lotes · "+per,M,y-38,16,B,C.ink);
-      T(fit((one?rows.filter(function(r){return r.n;}).length+" lotes com leitura":rows.filter(function(r){return r.n;}).length+" gráficos")+" · "+(DB.cobs||[]).filter(function(o){return !o.del&&o.d>=a&&o.d<=b;}).length+" observações · "+relNotes(a,b)+" · gerado em "+dmy(today())+" "+now()+(me()?" por "+me():""),I,8,CW),M,y-55,8,I,rgb(.29,.25,0));
+      T(fit((one?rows.filter(function(r){return r.n;}).length+" lotes com leitura":rows.filter(function(r){return r.n;}).length+" gráficos")+" · "+periodObs(a,b).length+" observações · "+relNotes(a,b)+" · gerado em "+dmy(today())+" "+now()+(me()?" por "+me():""),I,8,CW),M,y-55,8,I,rgb(.29,.25,0));
       y-=68+20;}else y-=18;}
   function ensure(hh){if(y-hh<M+26){newPage(false);return true;}return false;}
   function sec(t,sub){ensure(40);T(t,M,y-10,11,B,C.brand);if(sub)T(sub,W-M,y-10,7.5,R,C.mut,"r");y-=19;}
@@ -500,8 +506,8 @@ function buildPDF(a,b,rows,opt){var P=window.PDFLib,rgb=P.rgb,one=a===b,per=one?
       T(f1(r.avg)+" °C"+(r.n>1?" ("+r.n+" leit.)":""),Math.max(X(r.avg),r.n>1?X(r.max):0)+4,yy-2.7,7.3,B,C.brand);});
     y-=hh+16;}
   // observações do checklist
-  var obs=(DB.cobs||[]).filter(function(o){return !o.del&&o.d>=a&&o.d<=b;}).sort(function(o1,o2){return (o1.d+(o1.h||""))<(o2.d+(o2.h||""))?-1:1;});
-  sec("Observações do checklist diário",obs.length+(obs.length===1?" observação":" observações"));
+  var obs=periodObs(a,b);
+  sec("Observações do checklist e dos lotes",obs.length+(obs.length===1?" observação":" observações"));
   if(!obs.length){T("Nenhuma observação registrada no período.",M,y-4,8.5,I,C.mut);y-=22;}
   function wrap(txt,f,sz,w){var out=[];safe(txt).split(/\n/).forEach(function(par){var ws=par.split(/\s+/),ln="";ws.forEach(function(wd){var tt=ln?ln+" "+wd:wd;if(f.widthOfTextAtSize(tt,sz)<=w)ln=tt;else{if(ln)out.push(ln);while(f.widthOfTextAtSize(wd,sz)>w){var k=wd.length;while(k>1&&f.widthOfTextAtSize(wd.slice(0,k),sz)>w)k--;out.push(wd.slice(0,k));wd=wd.slice(k);}ln=wd;}});out.push(ln);});return out;}
   var lastD=null;obs.forEach(function(o){var lines=wrap(o.txt,R,8.5,CW-96),hh=lines.length*11.5+8;
@@ -518,7 +524,7 @@ function buildPDF(a,b,rows,opt){var P=window.PDFLib,rgb=P.rgb,one=a===b,per=one?
 // ---------- Conta Microsoft (e-mail corporativo) e sincronização pela pasta do OneDrive ----------
 var MS={client:"a629a256-4295-43d0-a259-3dd720d5f88a",tenant:"df6429a8-9c76-493c-b61b-c1f2b87147e2",scope:"openid profile offline_access User.Read Files.ReadWrite.All",
   folder:"HB Bio - Rotina de Produção",auth:"https://login.microsoftonline.com/",graph:"https://graph.microsoft.com/v1.0"};
-var SK="hbbio-sync",COLS=["lots","readings","fotos","pedidos","mobs","chk","cobs","users","conf"],SNAP=null,syncing=null,syncT=null;
+var SK="hbbio-sync",COLS=["lots","readings","fotos","pedidos","mobs","chk","cobs","lobs","users","conf"],SNAP=null,syncing=null,syncT=null;
 function ssGet(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch(e){return {};}}
 function ssSet(){try{localStorage.setItem(SK,JSON.stringify(SY));}catch(e){}}
 var SY=ssGet();if(!SY.dev){SY.dev="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);ssSet();}SY.upl=SY.upl||{};SY.et=SY.et||{};
@@ -807,28 +813,329 @@ function vAcc(){var U=users().slice().sort(function(a,b){return (a.papel==="admi
       u.nome=nm;u.email=em;u.papel=adm?"admin":"usuario";u.perm=adm?{}:JSON.parse(JSON.stringify(st.uperm||{}));u.ativo=ativo;u.alt_por=me();u.alt_em=today();
       if(h){u.pw=h;u.trocar=!self;}save();toast(ed?"Usuário atualizado.":"Usuário cadastrado.");back();})
      .catch(function(e){b.disabled=false;b.textContent="Salvar";m.innerHTML='<div class="msg err">'+esc(e.message)+'</div>';});};}
+// ---------- Pós-germinação e CQ (por lote, podendo ter partes: A–B, C–D…) ----------
+function parseSci(v){if(v==null)return null;v=String(v).trim().replace(/\s/g,"");if(!v)return null;v=v.replace(/[x×]10\^?([+-]?\d+)/i,"e$1").replace(",",".").replace(/E/i,"e");var n=+v;return isNaN(n)?NaN:n;}
+var SUP="⁰¹²³⁴⁵⁶⁷⁸⁹";function sciTxt(x){if(x==null||x===""||isNaN(x))return "–";x=+x;if(!x)return "0";var e=Math.floor(Math.log10(Math.abs(x))),m=x/Math.pow(10,e);return m.toFixed(2).replace(/\.?0+$/,"").replace(".",",")+" × 10"+String(e).split("").map(function(c){return c==="-"?"⁻":SUP[+c];}).join("");}
+function sciPdf(x){if(x==null||x===""||isNaN(x))return "–";x=+x;var e=Math.floor(Math.log10(Math.abs(x))),m=x/Math.pow(10,e);return m.toFixed(2).replace(".",",")+"E+"+(e<10?"0":"")+e;}
+function sciIn(x){return x==null||x===""?"":(+x).toExponential(2).replace(".",",").replace("e+","E+");}
+function umClass(u){return u==null||u===""?"":u<=8?"ideal":u<=11?"aceitável":"acima do aceitável";}
+function posIda(p){return p.modo==="saco"?(p.saco_dias!=null&&p.saco_dias!==""?String(p.saco_dias).replace(".",",")+(+p.saco_dias===1?" dia":" dias")+" nos sacos":"ficou nos sacos"):"direto para a secagem";}
+function posCont(p){var c=[];if(p.bact)c.push("bactérias");if(p.lev)c.push("leveduras");if(p.fungo)c.push("fungos");if(p.staph)c.push("Staphylo/patogênicos");return c;}
+function nfmt(v,suf){return v==null||v===""?"–":String(v).replace(".",",")+(suf||"");}
+function posCard(l){var P=l.pos||[],f=st.pform&&st.pform.lot===l.id?st.pform:null;
+  var h='<div class="card" id="poscard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Pós-germinação e CQ</h3><span class="small muted">'+(P.length?P.length+(P.length>1?' partes':' parte'):'não preenchido')+'</span></div>';
+  if(!P.length&&!f)h+='<p class="small muted">'+(open(l)?'Preencha depois da transferência: ida para a secagem, tempo de secagem, umidade do pó e contaminantes do CQ.':'Ainda não preenchido para este lote.')+'</p>';
+  h+=P.map(function(p){if(f&&f.id===p.id)return "";var cs=posCont(p),uc=umClass(p.umid);
+    return '<div class="mi'+(uc==="acima do aceitável"||cs.length?' urg':'')+'"><b>'+esc(p.am||"Lote inteiro")+'</b><span class="q">'+(p.viab!=null&&p.viab!==""?'viab. '+nfmt(p.viab,'%'):'')+'</span>'+(p.vivos!=null||p.titulo!=null?'<span class="s">Conídios viáveis: <b>'+sciTxt(p.vivos)+'</b>/g · Título: <b>'+sciTxt(p.titulo)+'</b> UFC/g</span>':'')+
+     '<span class="s">'+esc(posIda(p))+' · secagem: '+(p.sec_dias!=null&&p.sec_dias!==""?nfmt(p.sec_dias)+(+p.sec_dias===1?' dia':' dias'):'–')+' · umidade do pó: '+(p.umid!=null&&p.umid!==""?'<b style="color:'+(uc==="acima do aceitável"?'var(--warn)':'inherit')+'">'+nfmt(p.umid,'%')+' ('+uc+')</b>':'–')+
+     '<br>Contaminantes no CQ: '+(cs.length?'<b style="color:var(--warn)">'+cs.join(", ")+'</b>':p.sem_cont?'nenhum':'–')+(p.cont_obs?' · '+esc(p.cont_obs):'')+(p.por?'<br><span class="muted">Registrado por '+esc(p.por)+(p.em?' em '+dm(p.em):'')+'</span>':'')+'</span>'+
+     '<div class="acts" data-need="lotes:editar"><button class="btn sm" type="button" data-ped="'+p.id+'">Editar</button>'+(st.pdel===p.id?'<span class="confirm">Excluir esta parte? <button class="btn sm dan" type="button" data-pdy="'+p.id+'">Excluir</button><button class="btn sm" type="button" data-pdn>Não</button></span>':'<button class="btn sm dan" type="button" data-pdel="'+p.id+'">Excluir</button>')+'</div></div>';}).join("");
+  if(f){var p=f.id==="novo"?{am:P.length?"":"Lote inteiro",modo:"direto"}:JSON.parse(JSON.stringify(P.filter(function(x){return x.id===f.id;})[0]||{}));if(f.draft)p=f.draft;
+    h+='<div class="card" id="pform" style="border-color:var(--brand-2);gap:12px"><h3>'+(f.id==="novo"?'Nova parte':'Editar parte')+'</h3>'+
+     '<label class="f">Parte do lote / amostras<input id="pam" maxlength="40" value="'+esc(p.am||"")+'" placeholder="ex.: Lote inteiro, ou A e B"></label>'+
+     '<div class="fl">Ida para a secagem<div class="seg" id="pmo"><button type="button" data-v="direto" aria-pressed="'+(p.modo!=="saco")+'">Direto</button><button type="button" data-v="saco" aria-pressed="'+(p.modo==="saco")+'">Ficou nos sacos</button></div></div>'+
+     '<div class="row2"><label class="f"'+(p.modo==="saco"?'':' hidden')+' id="psw">Dias nos sacos<input id="psd" type="number" inputmode="decimal" min="0" step="0.5" value="'+(p.saco_dias==null?"":p.saco_dias)+'"></label>'+
+     '<label class="f">Tempo na secagem (dias)<input id="pse" type="number" inputmode="decimal" min="0" step="0.5" value="'+(p.sec_dias==null?"":p.sec_dias)+'"></label></div>'+
+     '<div class="row2"><label class="f">Umidade do pó enviado ao CQ (%)<input id="pum" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="'+(p.umid==null?"":p.umid)+'"></label><label class="f">Viabilidade no CQ (%, opcional)<input id="pvi" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="'+(p.viab==null?"":p.viab)+'"></label></div>'+
+     '<div class="row2"><label class="f">Conídios viáveis (/g)<input id="pcv" inputmode="decimal" placeholder="ex.: 1,25E+10" value="'+esc(sciIn(p.vivos))+'"></label><label class="f">Título (UFC/g)<input id="pti" inputmode="decimal" placeholder="ex.: 7,2E+09" value="'+esc(sciIn(p.titulo))+'"></label></div>'+
+     '<p class="small muted" id="puc">'+(p.umid!=null&&p.umid!==""?'Umidade '+umClass(+p.umid)+'.':'')+' Ideal até 8%; aceitável até 11%.</p>'+
+     '<div class="fl">Contaminantes na amostra do CQ<div class="chips" id="pco">'+[["bact","Bactérias"],["lev","Leveduras"],["fungo","Fungos"],["staph","Staphylo / patogênicos"],["sem_cont","Nenhum"]].map(function(c){return '<button class="chip" type="button" data-c="'+c[0]+'" aria-pressed="'+!!p[c[0]]+'">'+c[1]+'</button>';}).join("")+'</div></div>'+
+     '<label class="f">Observação do CQ (opcional)<input id="pob" maxlength="200" value="'+esc(p.cont_obs||"")+'" placeholder="ex.: Rhizopus e Penicillium; muita bactéria na viabilidade"></label>'+
+     '<div class="row2"><button class="btn pri" id="psv" type="button" style="font-size:.95rem;padding:11px">Salvar</button><button class="btn" id="pcx" type="button">Cancelar</button></div><div id="pmm"></div></div>';}
+  else h+='<button class="btn" id="padd" type="button" data-need="lotes:editar">＋ '+(P.length?'Adicionar outra parte do lote':'Preencher pós-germinação e CQ')+'</button>';
+  return h+'</div>';}
+function lobsOf(l){return (DB.lobs||[]).filter(function(o){return !o.del&&o.lot===l.id;}).sort(function(a,b){return (a.d+(a.h||""))<(b.d+(b.h||""))?-1:1;});}
+function lobsCard(l){var O=lobsOf(l),mx=today(),dv=st.lod&&st.lod.lot===l.id?st.lod.d:(open(l)?today():l.transf);
+  return '<div class="card" id="lobcard"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Observações do lote</h3><span class="small muted">'+O.length+(O.length===1?' observação':' observações')+'</span></div>'+
+   (O.length?'<div class="list">'+O.map(function(o){var D=Dday(l,o.d),pos=l.transf&&o.d>l.transf;return '<div class="nt"><p>'+esc(o.txt)+'</p><span class="s"><span><b>'+dm(o.d)+(pos?' · pós-transf.':D>=1?' · D'+D:'')+'</b> · '+esc(o.por||"–")+(o.em&&o.em!==o.d?' · registrada em '+dm(o.em):'')+'</span>'+(st.lodel===o.id?'<span><button class="btn sm dan" type="button" data-lody="'+o.id+'">Apagar</button> <button class="btn sm" type="button" data-lodn>Não</button></span>':'<button class="btn sm" type="button" data-need="lotes:editar|temp:editar" data-lodel="'+o.id+'" aria-label="Apagar observação">✕</button>')+'</span></div>';}).join("")+'</div>':'<p class="small muted">Nenhuma observação. Vale também para lotes já encerrados e datas antigas: escolha a data em que o fato aconteceu.</p>')+
+   '<div data-need="lotes:editar|temp:editar" style="display:flex;flex-direction:column;gap:10px"><div class="row2"><label class="f">Data do fato<input type="date" id="lod" value="'+dv+'" min="'+l.ino+'" max="'+mx+'"></label><div class="dline" style="align-self:end"><span class="dbig" id="lodD" style="font-size:1.3rem">'+(l.transf&&dv>l.transf?'pós':'D'+Dday(l,dv))+'</span></div></div>'+
+   '<label class="f">Observação<textarea id="lotx" maxlength="800" placeholder="ex.: lote ficou 2 dias no saco por falta de espaço no secador"></textarea></label><button class="btn" id="losv" type="button">Salvar observação</button></div></div>';}
+function bindLobs(l){var dI=document.getElementById("lod");if(dI)dI.onchange=function(){var v=dI.value;st.lod={lot:l.id,d:v};document.getElementById("lodD").textContent=v?(l.transf&&v>l.transf?"pós":"D"+Dday(l,v)):"";};
+  var b=document.getElementById("losv");if(b)b.onclick=function(){var d=dI.value,t=document.getElementById("lotx").value.trim();if(!t){toast("Escreva a observação.");return;}if(!d||d<l.ino||d>today()){toast("Escolha uma data entre a inoculação e hoje.");return;}
+    DB.lobs=DB.lobs||[];DB.lobs.push({id:uid("lo"),lot:l.id,d:d,txt:t,por:me()||"–",em:today(),h:now()});st.lod={lot:l.id,d:d};save();toast("Observação salva ("+dm(d)+").");vLot();document.getElementById("lobcard").scrollIntoView({block:"start"});};
+  document.querySelectorAll("[data-lodel]").forEach(function(x){x.onclick=function(){st.lodel=x.dataset.lodel;vLot();};});
+  document.querySelectorAll("[data-lodn]").forEach(function(x){x.onclick=function(){st.lodel=null;vLot();};});
+  document.querySelectorAll("[data-lody]").forEach(function(x){x.onclick=function(){DB.lobs=DB.lobs.filter(function(o){return o.id!==x.dataset.lody;});st.lodel=null;save();toast("Observação apagada.");vLot();};});}
+function bindPos(l){function on(id,fn){var e=document.getElementById(id);if(e)e.onclick=fn;}
+  function rd(){var g=function(id){var e=document.getElementById(id);return e?e.value:"";},n=function(v){v=String(v).replace(",",".").trim();return v===""?null:+v;};
+    var d={am:g("pam").trim(),modo:document.querySelector('#pmo [aria-pressed="true"]').dataset.v,saco_dias:n(g("psd")),sec_dias:n(g("pse")),umid:n(g("pum")),viab:n(g("pvi")),vivos:parseSci(g("pcv")),titulo:parseSci(g("pti")),cont_obs:g("pob").trim()};
+    document.querySelectorAll("#pco [data-c]").forEach(function(b){d[b.dataset.c]=b.getAttribute("aria-pressed")==="true";});if(d.modo!=="saco")d.saco_dias=null;return d;}
+  on("padd",function(){st.pform={lot:l.id,id:"novo"};st.pdel=null;vLot();var e=document.getElementById("pform");if(e)e.scrollIntoView({block:"start"});});
+  document.querySelectorAll("[data-ped]").forEach(function(b){b.onclick=function(){st.pform={lot:l.id,id:b.dataset.ped};vLot();document.getElementById("pform").scrollIntoView({block:"start"});};});
+  document.querySelectorAll("[data-pdel]").forEach(function(b){b.onclick=function(){st.pdel=b.dataset.pdel;vLot();};});
+  document.querySelectorAll("[data-pdn]").forEach(function(b){b.onclick=function(){st.pdel=null;vLot();};});
+  document.querySelectorAll("[data-pdy]").forEach(function(b){b.onclick=function(){l.pos=(l.pos||[]).filter(function(x){return x.id!==b.dataset.pdy;});st.pdel=null;save();toast("Parte excluída.");vLot();};});
+  if(!document.getElementById("pform"))return;
+  document.getElementById("pmo").onclick=function(e){var b=e.target.closest("button");if(!b)return;var d=rd();d.modo=b.dataset.v;if(d.modo!=="saco")d.saco_dias=null;st.pform.draft=d;vLot();document.getElementById("pform").scrollIntoView({block:"start"});};
+  document.getElementById("pco").onclick=function(e){var b=e.target.closest("[data-c]");if(!b)return;var on1=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on1);
+    if(on1&&b.dataset.c==="sem_cont")document.querySelectorAll('#pco [data-c]:not([data-c="sem_cont"])').forEach(function(x){x.setAttribute("aria-pressed","false");});
+    if(on1&&b.dataset.c!=="sem_cont")document.querySelector('#pco [data-c="sem_cont"]').setAttribute("aria-pressed","false");};
+  document.getElementById("pum").oninput=function(e){var v=String(e.target.value).replace(",",".");document.getElementById("puc").textContent=(v!==""&&!isNaN(+v)?"Umidade "+umClass(+v)+". ":"")+"Ideal até 8%; aceitável até 11%.";};
+  on("pcx",function(){st.pform=null;vLot();});
+  on("psv",function(){var d=rd(),m=document.getElementById("pmm"),er="";
+    if(d.umid!=null&&(isNaN(d.umid)||d.umid<0||d.umid>100))er="Umidade inválida.";else if(d.viab!=null&&(isNaN(d.viab)||d.viab<0||d.viab>100))er="Viabilidade inválida.";
+    else if(d.saco_dias!=null&&(isNaN(d.saco_dias)||d.saco_dias<0))er="Dias nos sacos inválido.";else if(d.vivos!=null&&(isNaN(d.vivos)||d.vivos<0))er="Conídios viáveis inválido. Use, por exemplo, 1,25E+10.";else if(d.titulo!=null&&(isNaN(d.titulo)||d.titulo<0))er="Título inválido. Use, por exemplo, 7,2E+09.";else if(d.sec_dias!=null&&(isNaN(d.sec_dias)||d.sec_dias<0))er="Tempo de secagem inválido.";
+    if(er){m.innerHTML='<div class="msg err">'+er+'</div>';return;}
+    l.pos=l.pos||[];var p=st.pform.id==="novo"?null:l.pos.filter(function(x){return x.id===st.pform.id;})[0];
+    if(!p){p={id:uid("pg")};l.pos.push(p);}for(var k in d)p[k]=d[k];if(!p.am)p.am=l.pos.length>1?"Parte "+l.pos.length:"Lote inteiro";p.por=me();p.em=today();
+    st.pform=null;save();toast("Pós-germinação salvo.");vLot();document.getElementById("poscard").scrollIntoView({block:"start"});});}
+// ---------- Relatório por lote: comparação entre lotes ----------
+function lotStats(l){var e=l.transf||today(),r=relRow(l,l.ino,e),rs=r.rs,u3=rs.filter(function(q){return Dday(l,q.d)<=3&&q.u!=null&&q.u!=="";}).map(function(q){return +q.u;}),t3=rs.filter(function(q){return Dday(l,q.d)<=3;}).map(function(q){return +q.t;});
+  var ds={};rs.forEach(function(q){ds[q.d]=1;});var miss=missDays(l).filter(function(d){return d<=e;}),gap=0,run=0;relDays(l.ino,e).forEach(function(d){if(ds[d]){run=0;}else{run++;if(run>gap)gap=run;}});
+  r.u3=u3.length?u3.reduce(function(a,b){return a+b;},0)/u3.length:null;r.t3=t3.length?t3.reduce(function(a,b){return a+b;},0)/t3.length:null;r.min3=t3.length?Math.min.apply(null,t3):null;r.miss=miss.length;r.gap=gap;r.Dt=l.transf?Dday(l,l.transf):null;
+  var P=l.pos||[];r.pos=P;var vi=P.filter(function(p){return p.viab!=null&&p.viab!=="";}).map(function(p){return +p.viab;});r.viab=vi.length?vi.reduce(function(a,b){return a+b;},0)/vi.length:null;r.viabMin=vi.length?Math.min.apply(null,vi):null;
+  r.saco=P.some(function(p){return p.modo==="saco";});r.sacoMax=Math.max.apply(null,[0].concat(P.map(function(p){return +p.saco_dias||0;})));
+  var um=P.filter(function(p){return p.umid!=null&&p.umid!=="";}).map(function(p){return +p.umid;});r.umMax=um.length?Math.max.apply(null,um):null;
+  r.cont=P.some(function(p){return posCont(p).length;});r.contTxt=[...new Set([].concat.apply([],P.map(posCont)))].join(", ");
+  // observações nas datas do lote: da inoculação até a transferência + secagem (ou +10 dias)
+  var lmx=lobsOf(l).map(function(o){return o.d;}).sort().pop()||"";var pex=Math.max.apply(null,[0].concat(P.map(function(p){return Math.ceil((+p.saco_dias||0)+(+p.sec_dias||0));}))),ext=l.transf?(pex>0?pex:3):0,fim=iso(md(e)+ext*DAY);if(lmx>fim)fim=lmx;r.obsAte=fim;
+  var cita=function(t){t=String(t||"");return new RegExp("\\b"+String(l.sala).replace(/[^\w]/g,"")+"\\b","i").test(t)||new RegExp("\\b(lote\\s*)?"+l.lote+"(\\/\\d+)?\\b","i").test(t)&&new RegExp(String(l.cepa).split(" ")[0],"i").test(t);};
+  var O=[];(DB.cobs||[]).forEach(function(o){if(!o.del&&o.d>=l.ino&&o.d<=fim)O.push({d:o.d,h:o.h,por:o.por,txt:o.txt,src:"Checklist"+(cita(o.txt)?" · cita esta sala/lote":"")});});
+  lobsOf(l).forEach(function(o){O.push({d:o.d,h:o.h,por:o.por,txt:o.txt,src:"Observação do lote"});});
+  rs.forEach(function(q){if(q.o)O.push({d:q.d,h:q.h,por:"",txt:q.o,src:"Leitura"});});fotos(l).forEach(function(f){if(f.o)O.push({d:f.d,h:f.h,por:"",txt:f.o,src:"Foto da matriz"});});
+  P.forEach(function(p){if(p.cont_obs)O.push({d:p.em||e,h:"",por:p.por||"",txt:(p.am?p.am+": ":"")+p.cont_obs,src:"CQ"});});if(l.obs)O.push({d:l.ino,h:"",por:"",txt:l.obs,src:"Cadastro do lote"});
+  r.obs=O.sort(function(a,b){return (a.d+(a.h||""))<(b.d+(b.h||""))?-1:1;});return r;}
+function rng(a){a=a.filter(function(x){return x!=null&&!isNaN(x);});if(!a.length)return null;return [Math.min.apply(null,a),Math.max.apply(null,a)];}
+function rngTxt(a,suf,dec){var r=rng(a);if(!r)return "–";var f=function(x){return dec===0?String(Math.round(x)):f1(x);};return r[0]===r[1]?f(r[0])+suf:f(r[0])+" a "+f(r[1])+suf;}
+function lotAnalysis(S){var out=[],U=[];
+  S.forEach(function(r){var multi=r.pos.length>1;r.pos.forEach(function(p){if(p.viab!=null&&p.viab!=="")U.push({r:r,p:p,v:+p.viab,nm:r.l.lote+" "+r.l.cepa+(multi?" ("+(p.am||"parte")+")":"")});});});
+  var nm=function(u){return u.nm;},list=function(A){return A.map(nm).join(", ");},low=U.filter(function(u){return u.v<70;}),ok=U.filter(function(u){return u.v>=70;});
+  var semV=S.filter(function(r){return !r.pos.some(function(p){return p.viab!=null&&p.viab!=="";});});
+  if(semV.length)out.push("Sem viabilidade registrada em Pós-germinação e CQ: "+semV.map(function(r){return r.l.lote+" "+r.l.cepa;}).join(", ")+". A comparação de resultado usa só as partes com viabilidade.");
+  if(low.length&&ok.length){
+    out.push("Viabilidade baixa (abaixo de 70%): "+list(low)+". Viabilidade normal: "+ok.length+(ok.length===1?" parte":" partes de lote")+" ("+rngTxt(ok.map(function(u){return u.v;}),"%")+").");
+    var lt=low.map(function(u){return u.r.avg;}),ot=ok.map(function(u){return u.r.avg;}),lr=rng(lt),orr=rng(ot);
+    if(lr&&orr)out.push(lr[0]>=orr[0]-0.3&&lr[1]<=orr[1]+0.3?"Temperatura média da sala: viabilidade baixa "+rngTxt(lt," °C")+", dentro da faixa das normais ("+rngTxt(ot," °C")+"). Pela temperatura registrada, a sala não separa os grupos.":"Temperatura média da sala: viabilidade baixa "+rngTxt(lt," °C")+"; normais "+rngTxt(ot," °C")+". Há diferença entre os grupos; confira os gráficos.");
+    var lu=low.filter(function(u){return u.r.u3!=null;}),ou=ok.filter(function(u){return u.r.u3!=null;});
+    if(lu.length&&ou.length){var a=rng(lu.map(function(u){return u.r.u3;})),b=rng(ou.map(function(u){return u.r.u3;}));out.push("Umidade da sala em D1–D3: viabilidade baixa "+rngTxt(lu.map(function(u){return u.r.u3;}),"%",0)+"; normais "+rngTxt(ou.map(function(u){return u.r.u3;}),"%",0)+"."+(a[0]>b[1]?" Todas as partes de viabilidade baixa vieram de lotes com umidade inicial maior que a de todas as normais.":""));}
+    var ls=low.filter(function(u){return u.p.modo==="saco";}),os=ok.filter(function(u){return u.p.modo==="saco";});
+    out.push("Espera nos sacos antes da secagem: "+ls.length+" de "+low.length+" com viabilidade baixa"+(ls.length?" ("+ls.map(function(u){return u.nm+", "+nfmt(u.p.saco_dias)+" dias";}).join("; ")+")":"")+"; "+os.length+" de "+ok.length+" normais"+(os.length?" ("+list(os)+")":"")+".");
+    var lh=low.filter(function(u){return u.p.umid!=null&&u.p.umid!==""&&+u.p.umid>11;}),oh=ok.filter(function(u){return u.p.umid!=null&&u.p.umid!==""&&+u.p.umid>11;});
+    out.push("Umidade do pó acima de 11%: "+lh.length+" de "+low.length+" com viabilidade baixa"+(lh.length?" ("+list(lh)+")":"")+"; "+oh.length+" de "+ok.length+" normais"+(oh.length?" ("+list(oh)+")":"")+".");
+    var lv=low.filter(function(u){return u.p.vivos!=null&&u.p.vivos!=="";}),ov=ok.filter(function(u){return u.p.vivos!=null&&u.p.vivos!=="";});
+    if(lv.length&&ov.length){var lvr=rng(lv.map(function(u){return +u.p.vivos;})),ovr=rng(ov.map(function(u){return +u.p.vivos;}));out.push("Conídios viáveis: viabilidade baixa "+sciPdf(lvr[0])+(lvr[1]!==lvr[0]?" a "+sciPdf(lvr[1]):"")+"/g; normais "+sciPdf(ovr[0])+" a "+sciPdf(ovr[1])+"/g."+(lvr[1]<ovr[0]?" Todas as partes de viabilidade baixa ficaram abaixo das normais.":""));}
+    var lti=low.filter(function(u){return u.p.titulo!=null&&u.p.titulo!=="";}),oti=ok.filter(function(u){return u.p.titulo!=null&&u.p.titulo!=="";});
+    if(lti.length&&oti.length){var ltr=rng(lti.map(function(u){return +u.p.titulo;})),otr=rng(oti.map(function(u){return +u.p.titulo;}));out.push("Título: viabilidade baixa "+sciPdf(ltr[0])+(ltr[1]!==ltr[0]?" a "+sciPdf(ltr[1]):"")+" UFC/g; normais "+sciPdf(otr[0])+" a "+sciPdf(otr[1])+" UFC/g.");}
+    var bl=function(u){return u.p.bact||u.p.lev||u.p.staph;},lc=low.filter(bl),oc=ok.filter(bl);
+    out.push("Bactérias, leveduras ou Staphylo no CQ: "+lc.length+" de "+low.length+" com viabilidade baixa"+(lc.length?" ("+list(lc)+")":"")+"; "+oc.length+" de "+ok.length+" normais"+(oc.length?" ("+list(oc)+")":"")+".");
+    S.forEach(function(r){var vv=r.pos.filter(function(p){return p.viab!=null&&p.viab!=="";});if(vv.length>1){var mn=Math.min.apply(null,vv.map(function(p){return +p.viab;})),mx=Math.max.apply(null,vv.map(function(p){return +p.viab;}));
+      if(mx-mn>=10){var a=vv.filter(function(p){return +p.viab===mn;})[0],b=vv.filter(function(p){return +p.viab===mx;})[0];out.push(r.l.lote+" "+r.l.cepa+": mesma sala e mesma germinação, mas "+(a.am||"uma parte")+" deu "+f1(mn)+"% ("+posIda(a)+") e "+(b.am||"outra")+" deu "+f1(mx)+"% ("+posIda(b)+"). A diferença veio depois da germinação.");}}});
+  } else if(U.length)out.push("Viabilidade registrada: "+U.map(function(u){return u.nm+" "+f1(u.v)+"%";}).join("; ")+".");
+  var hu=S.filter(function(r){return r.umMax!=null&&r.umMax>11;});if(hu.length)out.push("Umidade do pó acima do aceitável (11%): "+hu.map(function(r){return r.l.lote+" "+r.l.cepa+" ("+f1(r.umMax)+"%)";}).join(", ")+".");
+  var gp=S.filter(function(r){return r.gap>=3;});if(gp.length)out.push("Períodos de 3 dias ou mais sem leitura de temperatura: "+gp.map(function(r){return r.l.lote+" "+r.l.cepa+" ("+r.gap+" dias)";}).join(", ")+".");
+  var np=S.filter(function(r){return !r.pos.length;});if(np.length)out.push("Sem Pós-germinação e CQ preenchido: "+np.map(function(r){return r.l.lote+" "+r.l.cepa;}).join(", ")+".");
+  out.push("Estas comparações mostram associações nos dados registrados, não provam causa. Poucos lotes por grupo pedem cautela.");
+  return out;}
+function vRelLote(){var q=(st.rlq||"").toLowerCase(),fc=st.rlc||"",only=st.rlo!=="todos";if(!st.rls)st.rls={};
+  var L=DB.lots.filter(function(l){return (!only||!open(l))&&(!fc||String(l.cepa).split(" ")[0]===fc)&&(!q||(l.lote+" "+l.cepa+" "+l.sala).toLowerCase().indexOf(q)>=0);}).sort(function(a,b){return a.ino<b.ino?1:-1;});
+  var cep=[...new Set(DB.lots.map(function(l){return String(l.cepa).split(" ")[0];}))].sort(),sel=DB.lots.filter(function(l){return st.rls[l.id];}).sort(function(a,b){return a.ino<b.ino?-1:1;});
+  var h='<div class="card"><h3>1. Escolha os lotes para comparar</h3><input id="rlq" type="search" placeholder="Buscar lote, cepa ou sala" value="'+esc(st.rlq||"")+'">'+
+   '<div class="chips"><button class="chip" type="button" data-rlo="enc" aria-pressed="'+only+'">Encerrados</button><button class="chip" type="button" data-rlo="todos" aria-pressed="'+!only+'">Todos</button><span style="width:8px"></span>'+cep.map(function(c){return '<button class="chip" type="button" data-rlc="'+esc(c)+'" aria-pressed="'+(fc===c)+'">'+esc(c)+'</button>';}).join("")+'</div>'+
+   '<div class="row2"><button class="btn sm" id="rlall" type="button">Marcar os '+L.length+' da lista</button><button class="btn sm" id="rlnone" type="button">Limpar seleção</button></div>'+
+   '<div class="list" style="max-height:360px;overflow:auto">'+L.map(function(l){var on=!!st.rls[l.id],P=l.pos||[];return '<button class="ck" type="button" role="checkbox" aria-checked="'+on+'" data-rlx="'+l.id+'" style="padding:9px 12px"><span class="bx" aria-hidden="true" style="width:30px;height:30px;font-size:1.1rem">'+(on?'✓':'')+'</span><b>'+esc(lotName(l))+'</b><span class="s">'+esc(where(l))+' · inoc. '+dm(l.ino)+(l.transf?' · transf. '+dm(l.transf):' · em acompanhamento')+' · '+(P.length?'pós-germinação ✓':'sem pós-germinação')+'</span></button>';}).join("")+(L.length?'':'<p class="small muted">Nenhum lote com esse filtro.</p>')+'</div></div>';
+  h+='<div class="card"><h3>2. O que vai no PDF</h3><p class="small">'+sel.length+(sel.length===1?' lote selecionado':' lotes selecionados')+(sel.length?': '+esc(sel.map(function(l){return l.lote+" "+l.cepa;}).join(", ")):'')+'</p>'+
+   '<ul class="small" style="margin:0;padding-left:18px"><li>Gráficos: viabilidade por parte e viabilidade × temperatura e umidade da sala.</li><li>Tabela comparativa: viabilidade baixa × normal.</li><li>Tabelas de germinação e de pós-germinação e CQ.</li><li>Gráfico de temperatura de cada lote.</li><li>Fotos da matriz de cada lote (uma por dia), as que estão neste celular.</li><li>Tabela de observações nas datas de cada lote.</li><li>Avaliação do APP: possíveis causas de contaminação, baixa viabilidade e baixo título.</li></ul>'+
+   '<button class="btn pri" id="rlgen" type="button"'+(sel.length?'':' disabled')+'>Gerar PDF dos lotes</button><div id="rlout"></div></div>';
+  return {h:h,bind:function(){var qi=document.getElementById("rlq");qi.oninput=function(){st.rlq=qi.value;var p=qi.selectionStart;vRel();var n=document.getElementById("rlq");n.focus();try{n.setSelectionRange(p,p);}catch(e){}};
+    view.querySelectorAll("[data-rlo]").forEach(function(b){b.onclick=function(){st.rlo=b.dataset.rlo;vRel();};});
+    view.querySelectorAll("[data-rlc]").forEach(function(b){b.onclick=function(){st.rlc=st.rlc===b.dataset.rlc?"":b.dataset.rlc;vRel();};});
+    view.querySelectorAll("[data-rlx]").forEach(function(b){b.onclick=function(){st.rls[b.dataset.rlx]=!st.rls[b.dataset.rlx];vRel();};});
+    document.getElementById("rlall").onclick=function(){L.forEach(function(l){st.rls[l.id]=true;});vRel();};document.getElementById("rlnone").onclick=function(){st.rls={};vRel();};
+    document.getElementById("rlgen").onclick=function(){var btn=this,out=document.getElementById("rlout");if(!window.PDFLib){out.innerHTML='<div class="msg err">Gerador de PDF indisponível neste aparelho.</div>';return;}
+      btn.disabled=true;btn.textContent="Gerando PDF…";buildLotPDF(sel).then(function(bytes){btn.disabled=false;btn.textContent="Gerar PDF novamente";
+        var blob=new Blob([bytes],{type:"application/pdf"}),name="relatorio-lotes-"+today()+".pdf",url=URL.createObjectURL(blob);out.style.cssText="display:flex;flex-direction:column;gap:8px";
+        out.innerHTML='<div class="msg ok">PDF pronto: '+esc(name)+' ('+Math.max(1,Math.round(blob.size/1024))+' KB)</div><div class="row2"><button class="btn pri" id="rlsh" type="button" style="font-size:.95rem;padding:11px">Compartilhar</button><a class="btn" href="'+url+'" download="'+esc(name)+'">Baixar</a></div><a class="btn" href="'+url+'" target="_blank" rel="noopener">Abrir PDF</a>';
+        document.getElementById("rlsh").onclick=function(){shareBlob(name,blob,"Relatório comparativo de lotes");};})
+       .catch(function(err){btn.disabled=false;btn.textContent="Gerar PDF dos lotes";out.innerHTML='<div class="msg err">Não foi possível gerar o PDF: '+esc(err&&err.message||err)+'</div>';});};}};}
+function pdfFotos(doc,S){var IM={},jobs=[];S.forEach(function(r){var by={};fotos(r.l).forEach(function(f){by[f.d]=f;});r.fsel=Object.keys(by).sort().map(function(d){return by[d];});
+    r.fsel.forEach(function(f){jobs.push(function(){return fget(f.id).then(function(rec){var b=rec&&(rec.blob||rec.th);if(!b)return;return shrink(b,640,.72).then(function(j){return j.arrayBuffer();}).then(function(ab){return doc.embedJpg(new Uint8Array(ab));}).then(function(img){IM[f.id]=img;});}).catch(function(){});});});});
+  return jobs.reduce(function(pr,j){return pr.then(j);},Promise.resolve()).then(function(){return IM;});}
+function buildLotPDF(lots){var P=window.PDFLib,rgb=P.rgb,S=lots.map(lotStats);
+  return P.PDFDocument.create().then(function(doc){return Promise.all([doc.embedFont(P.StandardFonts.Helvetica),doc.embedFont(P.StandardFonts.HelveticaBold),doc.embedFont(P.StandardFonts.HelveticaOblique),pdfFotos(doc,S)]).then(function(F){
+  var R=F[0],B=F[1],I=F[2],IM=F[3],W=595.28,H=841.89,M=36,CW=W-2*M,page,y;
+  var C={brand:rgb(15/255,89/255,80/255),g2:rgb(31/255,138/255,92/255),yel:rgb(245/255,196/255,0),ink:rgb(.11,.11,.08),mut:rgb(.42,.39,.29),line:rgb(.90,.85,.70),zeb:rgb(1,.98,.92),head:rgb(1,.957,.8),red:rgb(.72,.2,.16),wkd:rgb(.92,.92,.91),hol:rgb(.97,.90,.75),grid:rgb(.9,.9,.88),white:rgb(1,1,1),blue:rgb(.25,.44,.71),brown:rgb(.69,.46,.16)};
+  function T(s,x,yy,sz,f,col,al){s=safe(s);var w=f.widthOfTextAtSize(s,sz);if(al==="r")x-=w;else if(al==="c")x-=w/2;page.drawText(s,{x:x,y:yy,size:sz,font:f,color:col||C.ink});return w;}
+  function fit(s,f,sz,w){s=safe(s);if(f.widthOfTextAtSize(s,sz)<=w)return s;while(s.length>1&&f.widthOfTextAtSize(s+"…",sz)>w)s=s.slice(0,-1);return s+"…";}
+  function wrap(txt,f,sz,w){var out=[];safe(txt).split(/\n/).forEach(function(par){var ws=par.split(/\s+/),ln="";ws.forEach(function(wd){var tt=ln?ln+" "+wd:wd;if(f.widthOfTextAtSize(tt,sz)<=w)ln=tt;else{if(ln)out.push(ln);while(f.widthOfTextAtSize(wd,sz)>w){var k=wd.length;while(k>1&&f.widthOfTextAtSize(wd.slice(0,k),sz)>w)k--;out.push(wd.slice(0,k));wd=wd.slice(k);}ln=wd;}});out.push(ln);});return out;}
+  var cepas=[...new Set(lots.map(function(l){return String(l.cepa);}))].join(", ");
+  function newPage(first){page=doc.addPage([W,H]);var cx=M+13,cy=H-M-11;
+    page.drawCircle({x:cx,y:cy,size:13,color:C.g2});page.drawCircle({x:cx,y:cy,size:8.6,borderColor:C.white,borderWidth:1.4,borderDashArray:[2.7,2.1]});page.drawCircle({x:cx,y:cy,size:4.7,color:C.white});page.drawCircle({x:cx,y:cy,size:2.2,color:C.g2});
+    T("HB Bio",M+32,H-M-12,15,B,C.brand);T("HUBIO AGRO",M+32,H-M-21,5.8,B,C.mut);
+    T("RELATÓRIO COMPARATIVO DE LOTES",W-M,H-M-9,8,B,C.brand,"r");T("Rotina de Produção · Germinação, secagem e CQ",W-M,H-M-20,7.5,R,C.mut,"r");
+    y=H-M-32;page.drawRectangle({x:0,y:y-2,width:W,height:2,color:C.g2});y-=2;
+    if(first){page.drawRectangle({x:0,y:y-68,width:W,height:68,color:C.yel});T("HB BIO · ROTINA DE PRODUÇÃO",M,y-17,7,B,C.brand);
+      T(fit("Comparação de "+lots.length+(lots.length===1?" lote":" lotes")+" · "+cepas,B,16,CW),M,y-38,16,B,C.ink);
+      T(fit(lots.map(function(l){return l.lote;}).join(", ")+" · gerado em "+dmy(today())+" "+now()+(me()?" por "+me():""),I,8,CW),M,y-55,8,I,rgb(.29,.25,0));y-=68+20;}else y-=18;}
+  function ensure(hh){if(y-hh<M+26){newPage(false);return true;}return false;}
+  function sec(t,sub){ensure(40);T(t,M,y-10,11,B,C.brand);if(sub)T(sub,W-M,y-10,7.5,R,C.mut,"r");y-=19;}
+  function table(cols,data,rowFn){var rh=15,hh=17;
+    function hdr(){var x=M;page.drawRectangle({x:M,y:y-hh,width:CW,height:hh,color:C.head});cols.forEach(function(c){T(c[0],c[2]==="r"?x+c[1]-4:x+4,y-11.5,6.4,B,C.brand,c[2]==="r"?"r":"l");x+=c[1];});y-=hh;}
+    hdr();data.forEach(function(d,i){if(ensure(rh)){hdr();}var cells=rowFn(d),x=M;if(d.z)page.drawRectangle({x:M,y:y-rh,width:CW,height:rh,color:C.zeb});
+      cells.forEach(function(v,k){var c=cols[k],f=v&&v.b?B:R,col=v&&v.c?v.c:C.ink,s=v&&v.t!=null?v.t:v;s=fit(s,f,7,c[1]-7);T(s,c[2]==="r"?x+c[1]-4:x+4,y-10.5,7,f,col,c[2]==="r"?"r":"l");x+=c[1];});
+      y-=rh;if(d.last)page.drawLine({start:{x:M,y:y},end:{x:W-M,y:y},thickness:.4,color:C.line});});y-=14;}
+  newPage(true);
+  // ----- comparação em gráficos e tabela
+  var U=[];S.forEach(function(r){var multi=r.pos.length>1;r.pos.forEach(function(p){if(p.viab!=null&&p.viab!=="")U.push({r:r,p:p,v:+p.viab,nm:r.l.lote+" "+r.l.cepa+(multi?" ("+(p.am||"parte")+")":"")});});});
+  var LOW=U.filter(function(u){return u.v<70;}),OK=U.filter(function(u){return u.v>=70;});
+  if(U.length){
+    sec("Viabilidade por parte do lote","vermelho: abaixo de 70%");
+    var bh=15,hh=U.length*bh+26;ensure(hh+6);var x0=M,lw=120,L0=x0+lw,R0=W-M-40,yt=y;
+    page.drawRectangle({x:M,y:yt-hh,width:CW,height:hh,borderColor:C.line,borderWidth:.8,color:C.white});
+    var XV=function(v){return L0+v/100*(R0-L0);};[0,25,50,70,100].forEach(function(v){page.drawLine({start:{x:XV(v),y:yt-6},end:{x:XV(v),y:yt-hh+16},thickness:v===70?.9:.35,color:v===70?C.red:C.grid,dashArray:v===70?[3,2]:undefined});T(v+"%",XV(v),yt-hh+6,6.3,R,v===70?C.red:C.mut,"c");});
+    U.slice().sort(function(a,b){return a.v-b.v;}).forEach(function(u,k){var yy=yt-10-k*bh-bh/2;T(fit(u.nm,B,7.4,lw-8),x0+6,yy-2.6,7.4,B,C.ink);
+      page.drawRectangle({x:L0,y:yy-5,width:Math.max(1,XV(u.v)-L0),height:10,color:u.v<70?C.red:C.g2});T(f1(u.v)+"%",XV(u.v)+4,yy-2.6,7.2,B,C.ink);});
+    y-=hh+14;
+    sec("Viabilidade × sala de germinação","cada ponto é uma parte · número = lote");
+    var gw=(CW-12)/2,gh=170;ensure(gh+8);
+    function scat(x,yt,w,h,key,lab,lo,hi,suf){page.drawRectangle({x:x,y:yt-h,width:w,height:h,borderColor:C.line,borderWidth:.8,color:C.white});T(lab,x+8,yt-13,8.2,B,C.ink);
+      var P=U.filter(function(u){return u.r[key]!=null;}),vals=P.map(function(u){return u.r[key];});if(!P.length){T("sem dados",x+w/2,yt-h/2,8,I,C.mut,"c");return;}
+      if(lo==null){lo=Math.floor(Math.min.apply(null,vals)-1);hi=Math.ceil(Math.max.apply(null,vals)+1);}
+      var L=x+30,Rr=x+w-12,Tt=yt-24,Bb=yt-h+26,X=function(v){return L+(v-lo)/(hi-lo)*(Rr-L);},Y=function(v){return Bb+(v-30)/(100-30)*(Tt-Bb);};
+      [30,50,70,90].forEach(function(v){page.drawLine({start:{x:L,y:Y(v)},end:{x:Rr,y:Y(v)},thickness:v===70?.8:.35,color:v===70?C.red:C.grid,dashArray:v===70?[3,2]:undefined});T(v+"%",L-3,Y(v)-2.3,6.2,R,C.mut,"r");});
+      var st=(hi-lo)/4;for(var k=0;k<=4;k++){var v=lo+k*st;T((Math.round(v*10)/10).toString().replace(".",",")+suf,X(v),Bb-10,6.2,R,C.mut,"c");}
+      P.forEach(function(u){var px=X(u.r[key]),py=Y(Math.max(30,u.v));page.drawCircle({x:px,y:py,size:3.6,color:u.v<70?C.red:C.g2,borderColor:C.white,borderWidth:.8});T(String(u.r.l.lote),px+5,py-2.4,6.4,B,C.ink);});}
+    scat(M,y,gw,gh,"avg","Temperatura média da sala (°C)",null,null,"°");scat(M+gw+12,y,gw,gh,"u3","Umidade da sala em D1–D3 (%)",null,null,"%");y-=gh+16;
+    if(LOW.length&&OK.length){sec("Comparação: viabilidade baixa × normal","faixas (mínimo – máximo) ou contagem de partes");
+      var rngS=function(A,f,fmt){var v=A.map(f).filter(function(x){return x!=null&&x!==""&&!isNaN(x);}).map(Number);if(!v.length)return "–";var a=Math.min.apply(null,v),b=Math.max.apply(null,v);return a===b?fmt(a):fmt(a)+" – "+fmt(b);};
+      var cnt=function(A,f){var n=A.filter(f).length;return {t:n+" de "+A.length,c:n?C.red:C.ink,b:n?1:0};};
+      var f1s=function(x){return f1(x);},pc=function(x){return Math.round(x)+"%";};
+      var rowsC=[["Partes",String(LOW.length)+" ("+LOW.map(function(u){return u.nm;}).join(", ")+")",String(OK.length)],
+        ["Viabilidade",rngS(LOW,function(u){return u.v;},function(x){return f1(x)+"%";}),rngS(OK,function(u){return u.v;},function(x){return f1(x)+"%";})],
+        ["Temp. média da sala (°C)",rngS(LOW,function(u){return u.r.avg;},f1s),rngS(OK,function(u){return u.r.avg;},f1s)],
+        ["Temp. mínima da sala (°C)",rngS(LOW,function(u){return u.r.min;},f1s),rngS(OK,function(u){return u.r.min;},f1s)],
+        ["Umidade da sala D1–D3",rngS(LOW,function(u){return u.r.u3;},pc),rngS(OK,function(u){return u.r.u3;},pc)],
+        ["Esperou nos sacos",cnt(LOW,function(u){return u.p.modo==="saco";}),cnt(OK,function(u){return u.p.modo==="saco";})],
+        ["Umidade do pó (%)",rngS(LOW,function(u){return u.p.umid;},f1s),rngS(OK,function(u){return u.p.umid;},f1s)],
+        ["Pó acima de 11%",cnt(LOW,function(u){return u.p.umid!=null&&u.p.umid!==""&&+u.p.umid>11;}),cnt(OK,function(u){return u.p.umid!=null&&u.p.umid!==""&&+u.p.umid>11;})],
+        ["Bactérias, leveduras ou Staph.",cnt(LOW,function(u){return u.p.bact||u.p.lev||u.p.staph;}),cnt(OK,function(u){return u.p.bact||u.p.lev||u.p.staph;})],
+        ["Conídios viáveis/g",rngS(LOW,function(u){return u.p.vivos;},sciPdf),rngS(OK,function(u){return u.p.vivos;},sciPdf)],
+        ["Título UFC/g",rngS(LOW,function(u){return u.p.titulo;},sciPdf),rngS(OK,function(u){return u.p.titulo;},sciPdf)]];
+      table([["Indicador",150,"l"],["Viabilidade baixa (< 70%)",(CW-150)/2,"l"],["Viabilidade normal",(CW-150)/2,"l"]],rowsC.map(function(r,i){return {r:r,z:i%2===1,last:true};}),function(d){return [{t:d.r[0],b:1},d.r[1],d.r[2]];});}
+  } else {sec("Viabilidade","");T("Nenhuma parte com viabilidade registrada em Pós-germinação e CQ.",M,y-4,8.2,I,C.mut);y-=20;}
+  // tabela
+  sec("Germinação: lote e sala","temperatura e umidade da sala, da inoculação à transferência");
+  table([["Lote",70,"l"],["Sala",34,"l"],["Inoculação",52,"l"],["Transferência",70,"l"],["Leit.",30,"r"],["Temp. média °C",60,"r"],["Mín.–máx. °C",62,"r"],["Temp. D1–3 °C",56,"r"],["UR D1–3",42,"r"],["Maior lacuna",CW-476,"r"]],S.map(function(r,i){r.z=i%2===1;r.last=true;return r;}),function(r){var l=r.l;
+    return [{t:l.lote+" "+l.cepa,b:1},l.sala,dmy(l.ino),l.transf?dmy(l.transf)+" · D"+r.Dt:"em acomp.",String(r.n),r.n?{t:f1(r.avg),b:1}:"–",r.n?f1(r.min)+" – "+f1(r.max):"–",r.t3!=null?f1(r.t3):"–",r.u3!=null?Math.round(r.u3)+"%":"–",r.gap?r.gap+(r.gap===1?" dia":" dias"):"–"];});
+  sec("Pós-germinação e CQ","por parte do lote · umidade do pó: ideal até 8%, aceitável até 11%");
+  var rowsT=[];S.forEach(function(r,i){var P=r.pos.length?r.pos:[null];P.forEach(function(p,k){rowsT.push({r:r,p:p,first:k===0,z:i%2===1,last:k===P.length-1});});});
+  table([["Lote",52,"l"],["Parte",46,"l"],["Ida p/ secagem",62,"l"],["Secagem",36,"r"],["Umid. pó",38,"r"],["Contaminantes",76,"l"],["Viab.",38,"r"],["Conídios viáveis/g",64,"r"],["Título UFC/g",CW-412,"r"]],rowsT,function(d){var r=d.r,l=r.l,p=d.p,uc=p&&p.umid!=null&&p.umid!==""?+p.umid:null;
+    return [d.first?{t:l.lote+" "+l.cepa,b:1}:"",p?(p.am||""):{t:"não preenchido",c:C.mut},p?(p.modo==="saco"?{t:(p.saco_dias!=null&&p.saco_dias!==""?nfmt(p.saco_dias)+" d nos sacos":"nos sacos"),c:C.red,b:1}:"direto"):"",p&&p.sec_dias!=null&&p.sec_dias!==""?nfmt(p.sec_dias)+" d":"–",uc!=null?{t:nfmt(uc,"%"),c:uc>11?C.red:C.ink,b:uc>11?1:0}:"–",
+      p?(posCont(p).length?{t:posCont(p).map(function(c){return {"bactérias":"bact.","leveduras":"lev.","fungos":"fungos","Staphylo/patogênicos":"Staph."}[c]||c;}).join(", "),c:C.red}:p.sem_cont?"nenhum":"–"):"",p&&p.viab!=null&&p.viab!==""?{t:nfmt(p.viab,"%"),b:1,c:+p.viab<70?C.red:C.ink}:"–",p?sciPdf(p.vivos):"",p?sciPdf(p.titulo):""];});
+  // gráficos
+  var cr=S.filter(function(r){return r.n;});sec("Temperatura da sala de cada lote","da inoculação à transferência · cinza: sáb/dom · bege: feriado");
+  var gw=(CW-12)/2,gh=150;for(var i=0;i<cr.length;i+=2){ensure(gh+10);for(var j=0;j<2&&i+j<cr.length;j++)chart(cr[i+j],M+j*(gw+12),y,gw,gh);y-=gh+10;}if(!cr.length){T("Nenhum lote com leitura.",M,y-4,8.5,I,C.mut);y-=22;}y-=8;
+  // fotos da matriz
+  var FS=S.filter(function(r){return r.fsel&&r.fsel.some(function(f){return IM[f.id];});});
+  if(FS.length){sec("Fotos da matriz","uma por dia (a última do dia) · D = dia do lote");var nc=6,gp=6,cw=(CW-(nc-1)*gp)/nc,ih=cw*0.75,rh=ih+22;
+    FS.forEach(function(r){var L=r.fsel.filter(function(f){return IM[f.id];});ensure(16+rh);T("Lote "+r.l.lote+" · "+r.l.cepa+" · "+r.l.sala,M,y-9,8.5,B,C.ink);T(L.length+(L.length===1?" foto":" fotos"),W-M,y-9,7,R,C.mut,"r");y-=15;
+      for(var i=0;i<L.length;i+=nc){if(i)ensure(rh);for(var j=0;j<nc&&i+j<L.length;j++){var f=L[i+j],im=IM[f.id],x=M+j*(cw+gp),k=Math.min(cw/im.width,ih/im.height),iw=im.width*k,hh=im.height*k;
+        page.drawRectangle({x:x,y:y-ih,width:cw,height:ih,color:C.zeb,borderColor:C.line,borderWidth:.6});page.drawImage(im,{x:x+(cw-iw)/2,y:y-ih+(ih-hh)/2,width:iw,height:hh});
+        var D=Dday(r.l,f.d),rd=reads(r.l).filter(function(q){return q.d===f.d;}).pop();T((r.l.transf&&f.d>r.l.transf?"pós-transf.":"D"+D)+" · "+dm(f.d)+(rd?" · "+f1(rd.t)+" °C":""),x+cw/2,y-ih-9,6.8,B,C.ink,"c");}
+        y-=rh;}y-=4;});y-=4;}
+  function chart(r,x,yt,w,h){var l=r.l,ds=relDays(r.s,r.e),n=ds.length;
+    page.drawRectangle({x:x,y:yt-h,width:w,height:h,borderColor:C.line,borderWidth:.8,color:C.white});
+    T(fit("Lote "+l.lote+" · "+l.cepa+" · "+l.sala,B,8.5,w-110),x+8,yt-13,8.5,B,C.ink);T(r.n+" leit. · méd. "+f1n(r.avg)+" °C"+(r.viab!=null?" · viab. "+f1(r.viab)+"%":""),x+w-8,yt-13,7.1,R,C.mut,"r");
+    var L0=x+26,R0=x+w-10,T0=yt-24,B0=yt-h+24,pw=R0-L0,ph=T0-B0;var lo=Math.floor(r.min-1),hi=Math.ceil(r.max+1);if(hi-lo<4){var mid=(hi+lo)/2;lo=Math.floor(mid-2);hi=lo+4;}var stp=Math.max(1,Math.ceil((hi-lo)/5));lo=Math.floor(lo/stp)*stp;hi=Math.ceil(hi/stp)*stp;
+    function X(k,hr){var fr=.5;if(hr&&/^\d\d:\d\d$/.test(hr))fr=(+hr.slice(0,2)*60+ +hr.slice(3))/1440;return L0+(k+fr)/n*pw;}function Y(v){return B0+(v-lo)/(hi-lo)*ph;}
+    ds.forEach(function(d,k){if(!util(d))page.drawRectangle({x:L0+k/n*pw,y:B0,width:pw/n,height:ph,color:FER[d]?C.hol:C.wkd});});
+    for(var v=lo;v<=hi+1e-9;v+=stp){page.drawLine({start:{x:L0,y:Y(v)},end:{x:R0,y:Y(v)},thickness:.35,color:C.grid});T(v+"°",L0-3,Y(v)-2.3,6.3,R,C.mut,"r");}
+    var ls=Math.max(1,Math.ceil(n/7));ds.forEach(function(d,k){if(k%ls)return;var cx=L0+(k+.5)/n*pw;T("D"+Dday(l,d),cx,B0-9,6.3,B,C.ink,"c");T(dm(d),cx,B0-17,5.6,R,C.mut,"c");});
+    var pts=r.rs.map(function(q){return {x:X(ds.indexOf(q.d),q.h),y:Y(+q.t)};}).sort(function(a,b){return a.x-b.x;});
+    for(var k=1;k<pts.length;k++)page.drawLine({start:{x:pts[k-1].x,y:pts[k-1].y},end:{x:pts[k].x,y:pts[k].y},thickness:1.3,color:C.g2});pts.forEach(function(q){page.drawCircle({x:q.x,y:q.y,size:1.9,color:C.g2});});}
+  // observações por lote (tabela)
+  var OB=[];S.forEach(function(r){r.obs.forEach(function(o){OB.push({l:r.l,o:o});});});
+  sec("Observações nas datas de cada lote","checklist, observações do lote, leituras, fotos e CQ");
+  if(!OB.length){T("Nenhuma observação nas datas dos lotes.",M,y-4,8.2,I,C.mut);y-=20;}
+  else{var lastL=null;table([["Lote",56,"l"],["Data",34,"l"],["Dia",40,"l"],["Origem",74,"l"],["Observação",CW-204,"l"]],OB.map(function(x,i){var nl=x.l!==lastL;lastL=x.l;x.nl=nl;x.z=false;x.last=true;return x;}),function(x){var l=x.l,o=x.o,D=Dday(l,o.d);
+    return [x.nl?{t:l.lote+" "+l.cepa,b:1}:"",dm(o.d),l.transf&&o.d>l.transf?"pós-transf.":"D"+D,o.src.replace(" · cita esta sala/lote"," *"),o.txt];});
+    T("* cita a sala ou o lote. Textos longos são cortados; veja a íntegra no app.",M,y+4,6.6,I,C.mut);y-=8;}
+  // ----- Avaliação do APP (automática, resumida)
+  (function(){var ALL=[];S.forEach(function(r){var multi=r.pos.length>1;r.pos.forEach(function(p){ALL.push({r:r,p:p,nm:r.l.lote+" "+r.l.cepa+(multi?" ("+(p.am||"parte")+")":"")});});});
+    var has=function(x){return x!=null&&x!==""&&!isNaN(x);},num=function(x){return has(x)?+x:null;};
+    var mean=function(a){a=a.filter(function(x){return x!=null;});return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;};
+    var tit=ALL.map(function(u){return num(u.p.titulo);}).filter(function(x){return x!=null;}).sort(function(a,b){return a-b;});
+    var med=tit.length?(tit.length%2?tit[(tit.length-1)/2]:(tit[tit.length/2-1]+tit[tit.length/2])/2):null;
+    var KW=/condens|úmid|umid|molhad|vazament|goteira|ventila|mofo|sujeir|odor|cheiro/i;
+    var cont=function(u){return !!(u.p.bact||u.p.lev||u.p.staph);};
+    var F=[ // fatores avaliados: [texto, teste por parte (bool) ou valor numérico, tipo, limiar]
+      ["espera nos sacos antes da secagem",function(u){return u.p.modo==="saco";},"b"],
+      ["pó com umidade acima de 11%",function(u){return has(u.p.umid)?+u.p.umid>11:null;},"b"],
+      ["bactérias, leveduras ou Staph. no CQ",function(u){return cont(u);},"b"],
+      ["viabilidade abaixo de 70%",function(u){return has(u.p.viab)?+u.p.viab<70:null;},"b"],
+      ["observações citam umidade, condensação ou ventilação",function(u){return u.r.obs.some(function(o){return KW.test(o.txt||"");});},"b"],
+      ["umidade da sala em D1–D3",function(u){return u.r.u3;},"n",5,"%",0,1],
+      ["temperatura média da sala",function(u){return u.r.avg;},"n",1," °C",1,0],
+      ["tempo de secagem",function(u){return num(u.p.sec_dias);},"n",1," dias",1,1],
+      ["umidade do pó",function(u){return num(u.p.umid);},"n",1.5,"%",1,1]];
+    function causes(A,N,skip){var out=[],neutral=[];F.forEach(function(f){if(skip&&skip.test(f[0]))return;
+        if(f[2]==="b"){var a=A.filter(function(u){return f[1](u)!=null;}),n=N.filter(function(u){return f[1](u)!=null;});if(!a.length)return;
+          var ka=a.filter(f[1]).length,kn=n.filter(f[1]).length,pa=ka/a.length,pn=n.length?kn/n.length:0;
+          if(ka&&(!n.length||pa-pn>=0.3))out.push({w:pa-pn,t:f[0]+": "+ka+" de "+a.length+(n.length?" (demais: "+kn+" de "+n.length+")":"")});}
+        else{var ma=mean(A.map(f[1])),mn=mean(N.map(f[1]));if(ma==null||mn==null)return;var fm=function(x){return (f[5]===0?String(Math.round(x)):f1(x))+f[4];};
+          if(Math.abs(ma-mn)>=f[3]&&(!f[6]||ma>mn))out.push({w:Math.abs(ma-mn)/f[3]/4,t:f[0]+(ma>mn?" maior":" menor")+": média "+fm(ma)+" × "+fm(mn)+" nas demais"});
+          else if(/temperatura/.test(f[0]))neutral.push("temperatura média da sala não diferencia ("+fm(ma)+" × "+fm(mn)+")");}});
+      out.sort(function(a,b){return b.w-a.w;});return out.slice(0,4).map(function(o){return o.t;}).concat(neutral);}
+    var Pc=ALL.filter(function(u){return posCont(u.p).length||u.p.sem_cont;}),C1=Pc.filter(cont),C0=Pc.filter(function(u){return !cont(u);});
+    var Pv=ALL.filter(function(u){return has(u.p.viab);}),V1=Pv.filter(function(u){return +u.p.viab<70;}),V0=Pv.filter(function(u){return +u.p.viab>=70;});
+    var Pt=ALL.filter(function(u){return has(u.p.titulo);}),T1=med?Pt.filter(function(u){return +u.p.titulo<med/2;}):[],T0=med?Pt.filter(function(u){return +u.p.titulo>=med/2;}):[];
+    var cTipos=[...new Set([].concat.apply([],C1.map(function(u){return posCont(u.p);})))].join(", ");
+    var within=function(key,fmt){var o=[];S.forEach(function(r){var vv=r.pos.filter(function(p){return has(p[key]);});if(vv.length<2)return;var a=vv.reduce(function(x,p){return +p[key]<+x[key]?p:x;}),b=vv.reduce(function(x,p){return +p[key]>+x[key]?p:x;});
+      if(key==="viab"?(+b.viab-+a.viab>=10):(+b[key]>=2*+a[key]))o.push(r.l.lote+" "+r.l.cepa+", mesma germinação: "+(a.am||"parte")+" "+fmt(+a[key])+" ("+posIda(a)+") × "+(b.am||"parte")+" "+fmt(+b[key])+" ("+posIda(b)+")");});return o;};
+    var R3=[
+      {k:"Contaminação",crit:"bactérias, leveduras ou Staph. no CQ",A:C1,N:C0,tot:Pc.length,extra:cTipos?"tipos: "+cTipos:"",skip:/Staph|viabilidade/},
+      {k:"Baixa viabilidade",crit:"abaixo de 70%",A:V1,N:V0,tot:Pv.length,skip:/viabilidade/,lot:"viab",suf:"%"},
+      {k:"Baixo título",lot:"titulo",crit:med?"abaixo de "+sciPdf(med/2)+" UFC/g (metade da mediana do relatório)":"sem título registrado",A:T1,N:T0,tot:Pt.length}];
+    y-=6;ensure(220);
+    sec("Avaliação do APP","análise automática dos dados registrados");
+    var bx=M,bw=CW,lw=118,tx=bx+lw+10,tw=bw-lw-18;
+    R3.forEach(function(g){var lines=[];
+      if(!g.tot)lines.push({t:"Sem dados registrados em Pós-germinação e CQ.",i:1});
+      else if(!g.A.length)lines.push({t:"Nenhuma parte nesta condição ("+g.tot+" avaliadas).",i:1});
+      else{lines.push({t:"Partes: "+g.A.map(function(u){return u.nm;}).join(", ")+(g.extra?" · "+g.extra:""),b:1});
+        var cs=g.N.length?causes(g.A,g.N,g.skip):[];if(g.lot)within(g.lot,g.lot==="viab"?function(x){return f1(x)+"%";}:sciPdf).forEach(function(c){cs.push(c+": diferença surgiu após a germinação");});
+        if(!g.N.length)lines.push({t:"Todas as partes avaliadas estão nesta condição; não há grupo para comparar.",i:1});
+        else if(!cs.length)lines.push({t:"Nenhum fator registrado diferencia estas partes das demais. Verificar inóculo, substrato e processo do CQ.",i:1});
+        else{lines.push({t:"Possíveis causas, pelos dados:",i:1});cs.forEach(function(c){lines.push({t:"• "+c});});}}
+      var W2=[];lines.forEach(function(l){wrap(l.t,l.b?B:(l.i?I:R),7.8,tw).forEach(function(s){W2.push({s:s,f:l.b?B:(l.i?I:R)});});});
+      var hh=Math.max(40,W2.length*11+14);ensure(hh+8);
+      var bad=g.A.length>0;page.drawRectangle({x:bx,y:y-hh,width:bw,height:hh,borderColor:C.line,borderWidth:.8,color:C.white});
+      page.drawRectangle({x:bx,y:y-hh,width:4,height:hh,color:bad?C.red:C.g2});
+      T(g.k,bx+12,y-14,9.2,B,bad?C.red:C.brand);wrap(g.crit,R,6.6,lw-10).forEach(function(s,k){T(s,bx+12,y-25-k*8.5,6.6,R,C.mut);});
+      W2.forEach(function(o,k){T(o.s,tx,y-13-k*11,7.8,o.f,C.ink);});y-=hh+8;});
+    T("Avaliação do APP: aponta associações nos dados registrados, não causa confirmada. Confirmar com o CQ e o histórico do processo.",M,y-2,7,I,C.mut);y-=14;
+  })();
+  var pg=doc.getPages();pg.forEach(function(pp,k){page=pp;page.drawLine({start:{x:M,y:M+10},end:{x:W-M,y:M+10},thickness:.5,color:C.line});
+    T("HB Bio · Rotina de Produção · Relatório comparativo de lotes · gerado em "+dmy(today())+" · comparações mostram associações, não causas",M,M,6.6,R,C.mut);T("Página "+(k+1)+" de "+pg.length,W-M,M,6.8,R,C.mut,"r");});
+  doc.setTitle(safe("Relatório comparativo de lotes · "+dmy(today())));doc.setAuthor(safe(me()||"HB Bio"));doc.setCreator("HB Bio · Rotina de Produção");doc.setProducer("HB Bio · Rotina de Produção");
+  return doc.save();});});}
 // ---------- navegação ----------
 var view=document.getElementById("view"),tab="reg",st={sel:null,detail:null,form:null,q:"",fc:"",fo:"open",del:null,rd:null,rh:null,pend:[]};
 function go(t){if(authGate())return;t=allowTab(t);tab=t;st.del=null;st.mdel=null;st.mdec=null;st.ndel=null;st.cdel=null;var DOC={mat:["MATERIAIS E EPIs","Pedidos semanais · Solicitação"],chk:["CHECKLIST DIÁRIO","Rotina de registros da produção"],acessos:["GESTÃO DE ACESSOS","Usuários e permissões"],rel:["RELATÓRIO","Temperatura das salas · PDF"],dados:["DADOS E BACKUP","Todos os módulos"]};var dc=DOC[t]||["CONTROLE DE TEMPERATURA","Produção · Salas de germinação"];document.getElementById("docb").textContent=dc[0];document.getElementById("docs").textContent=dc[1];document.querySelectorAll("nav.tabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.t===t?"true":"false");});
-  document.getElementById("ttl").textContent={reg:"Registrar temperatura",lotes:"Lotes de produção",mat:"Materiais e EPIs",chk:"Checklist diário",acessos:"Gestão de acessos",rel:"Gerar relatório",dados:"Dados e backup"}[t];document.getElementById("sub").textContent={reg:"Temperatura da sala de germinação por lote · D1 = dia da inoculação",lotes:"Acompanhamento da germinação até a transferência (D14 em dia útil)",mat:"A analista monta a lista · você confirma: solicitado ou não solicitado",chk:"Rotina de registros do dia · toque em cada item concluído",acessos:"Cadastre usuários pelo e-mail da empresa e defina o que cada um pode ver e editar",rel:"Gráficos de temperatura dos lotes e observações do checklist · PDF gerado no celular",dados:"Backup, planilhas e restauração dos dados deste aparelho"}[t];stat();document.getElementById("gear").setAttribute("aria-pressed",t==="dados"?"true":"false");render();window.scrollTo(0,0);}
+  document.getElementById("ttl").textContent={reg:"Registrar temperatura",lotes:"Lotes de produção",mat:"Materiais e EPIs",chk:"Checklist diário",acessos:"Gestão de acessos",rel:"Gerar relatório",dados:"Dados e backup"}[t];document.getElementById("sub").textContent={reg:"Temperatura da sala de germinação por lote · D1 = dia da inoculação",lotes:"Acompanhamento da germinação até a transferência (D14 em dia útil)",mat:"A analista monta a lista · você confirma: solicitado ou não solicitado",chk:"Rotina de registros do dia · toque em cada item concluído",acessos:"Cadastre usuários pelo e-mail da empresa e defina o que cada um pode ver e editar",rel:"Por período: temperatura e observações · Por lote: comparação de germinação, secagem e CQ",dados:"Backup, planilhas e restauração dos dados deste aparelho"}[t];stat();document.getElementById("gear").setAttribute("aria-pressed",t==="dados"?"true":"false");render();window.scrollTo(0,0);}
 document.getElementById("gear").onclick=function(){go("dados");};
-document.querySelector("nav.tabs").onclick=function(e){var b=e.target.closest("button");if(b){if(b.dataset.t==="lotes"){st.detail=null;st.form=null;}if(b.dataset.t==="mat"){st.mform=null;st.mwk=null;}if(b.dataset.t==="chk")st.cd=null;go(b.dataset.t);}};
+document.querySelector("nav.tabs").onclick=function(e){var b=e.target.closest("button");if(b){if(b.dataset.t==="lotes"){st.detail=null;st.form=null;st.pform=null;}if(b.dataset.t==="mat"){st.mform=null;st.mwk=null;}if(b.dataset.t==="chk")st.cd=null;if(b.dataset.t==="reg"){st.selClosed=null;st.rd=null;}go(b.dataset.t);}};
 function render(){if(authGate())return;if(!tabOk(tab)){go(allowTab(tab));return;}if(tab==="acessos"){vAcc();return;}if(tab==="reg")vReg();else if(tab==="lotes"){if(st.form)vForm();else if(st.detail)vLot();else vList();}else if(tab==="mat")vMat();else if(tab==="chk")vChk();else if(tab==="rel")vRel();else vDados();}
 // ---------- Registrar ----------
 function pendHtml(){return (st.pend||[]).map(function(p,i){return '<div class="ph"><img src="'+p.url+'" alt="Foto a salvar"><span>nova</span><button class="x" type="button" data-pr="'+i+'" aria-label="Remover foto">✕</button></div>';}).join("");}
 function bindPend(){var b=document.getElementById("rpend");if(!b)return;b.innerHTML=pendHtml();b.querySelectorAll("[data-pr]").forEach(function(x){x.onclick=function(){var p=st.pend.splice(+x.dataset.pr,1)[0];if(p)URL.revokeObjectURL(p.url);bindPend();};});}
+function missDays(l){var e=l.transf&&l.transf<today()?l.transf:today(),out=[],have={};reads(l).forEach(function(r){have[r.d]=1;});if(!l.ino)return out;
+  for(var t=md(l.ino);t<=md(e);t+=DAY){var d=iso(t);if(util(d)&&!have[d]&&d<today())out.push(d);}return out;}
 function vReg(){
   var A=DB.lots.filter(open).sort(function(a,b){return a.linha-b.linha||(a.sala<b.sala?-1:a.sala>b.sala?1:0);});
+  var sc=st.sel&&getLot(st.sel);if(sc&&!open(sc)&&st.selClosed===sc.id)A=[sc].concat(A);
   if(st.sel&&!A.some(function(l){return l.id===st.sel;}))st.sel=null;
   if(!st.sel&&A.length)st.sel=A[0].id;
   var h='<div class="card"><div class="fl">1. Escolha o lote em acompanhamento</div>';
   if(!A.length)h+='<p class="muted">Nenhum lote em acompanhamento. Cadastre um lote em <b>Lotes › Novo lote</b>.</p><button class="btn pri" id="gonew" type="button" data-need="lotes:editar">＋ Novo lote</button></div>';
   else{
-    h+='<div class="list" id="ll">'+A.map(function(l){var D=Dday(l,today());return '<button class="item" type="button" data-id="'+l.id+'" aria-pressed="'+(st.sel===l.id)+'"><b>'+esc(lotName(l))+'</b><span class="r">D'+D+' hoje</span><span class="s">'+esc(where(l))+' · inoc. '+dm(l.ino)+(prev(l)?' · '+prevTxt(l,true):'')+'</span><span class="r">'+reads(l).length+' leit.</span></button>';}).join("")+'</div></div>';
-    var l=getLot(st.sel),d=st.rd||today();
+    h+='<div class="list" id="ll">'+A.map(function(l){var D=Dday(l,today());return '<button class="item" type="button" data-id="'+l.id+'" aria-pressed="'+(st.sel===l.id)+'"><b>'+esc(lotName(l))+'</b><span class="r">'+(open(l)?'D'+D+' hoje':'encerrado · transf. '+dm(l.transf))+'</span><span class="s">'+esc(where(l))+' · inoc. '+dm(l.ino)+(prev(l)?' · '+prevTxt(l,true):'')+'</span><span class="r">'+reads(l).length+' leit.</span></button>';}).join("")+'</div></div>';
+    var l=getLot(st.sel),lim=open(l)?today():l.transf,d=st.rd||lim,bad=d>lim||d<l.ino,ms=missDays(l),nd=reads(l).filter(function(r){return r.d===d;}).length;
     h+='<div class="card"><div class="fl">2. Leitura do '+esc(lotName(l))+' · '+esc(where(l))+'</div>'+
-      '<div class="row2"><label class="f">Data da leitura<input type="date" id="rd" value="'+d+'" min="'+l.ino+'"></label><label class="f">Hora<input type="time" id="rh" value="'+(st.rh||now())+'"></label></div>'+
+      '<div class="chips" id="rq">'+(open(l)?'<button class="chip" type="button" data-rq="'+today()+'" aria-pressed="'+(d===today())+'">Hoje</button><button class="chip" type="button" data-rq="'+iso(md(today())-DAY)+'" aria-pressed="'+(d===iso(md(today())-DAY))+'"'+(iso(md(today())-DAY)<l.ino?' disabled':'')+'>Ontem</button>':'')+'<span class="small muted" style="align-self:center">ou escolha a data no calendário abaixo</span></div>'+
+      '<div class="row2"><label class="f">Data da leitura<input type="date" id="rd" value="'+d+'" min="'+l.ino+'" max="'+lim+'"></label><label class="f">Hora<input type="time" id="rh" value="'+(st.rh!=null?st.rh:now())+'"></label></div>'+
       '<div class="dline"><span class="dbig" id="dd">D'+Dday(l,d)+'</span><span class="small muted" id="ddt">dia de germinação · '+dow(d)+' '+dm(d)+' (D1 = '+dm(l.ino)+')</span></div>'+
+      (bad?'<div class="msg err">'+(d<l.ino?'Esta data é anterior à inoculação ('+dmy(l.ino)+').':!open(l)?'O lote foi transferido em '+dmy(l.transf)+'. Escolha uma data até a transferência.':'A data está no futuro.')+'</div>':d!==today()?'<div class="msg mid"><b>Leitura de dia anterior:</b> D'+Dday(l,d)+' · '+dow(d)+' '+dmy(d)+'. Confira a hora em que a leitura foi feita.'+(nd?' Este dia já tem '+nd+(nd>1?' leituras':' leitura')+'.':'')+'</div>':(nd?'<p class="small muted">Hoje este lote já tem '+nd+(nd>1?' leituras':' leitura')+'.</p>':''))+
+      (ms.length?'<div class="fl">Dias úteis sem leitura ('+ms.length+') · toque para registrar<div class="chips">'+ms.slice(-12).reverse().map(function(x){return '<button class="chip" type="button" data-rq="'+x+'" aria-pressed="'+(x===d)+'">D'+Dday(l,x)+' · '+dm(x)+'</button>';}).join("")+(ms.length>12?'<span class="small muted" style="align-self:center">+'+(ms.length-12)+' mais antigos (use o calendário)</span>':'')+'</div></div>':'')+
       '<div class="row2"><label class="f">Temperatura da sala (°C)<input class="big" id="rt" type="number" inputmode="decimal" step="0.1" placeholder="24,5"></label><label class="f">Umidade (%)<input class="big" id="ru" type="number" inputmode="numeric" step="1" placeholder="—"></label></div>'+
       '<label class="f">Observação (opcional)<input id="ro" maxlength="160" placeholder="ex.: ar em 26 °C"></label>'+
       '<div class="fl">Foto da matriz do lote neste dia (opcional)<div class="gal" id="rpend">'+pendHtml()+'</div>'+pickBtns("rp")+'<span class="small muted" style="font-weight:400">Pode salvar só a foto, sem temperatura.</span></div>'+
@@ -839,10 +1146,13 @@ function vReg(){
   view.innerHTML=h;
   var gn=document.getElementById("gonew");if(gn)gn.onclick=function(){st.form="novo";go("lotes");};
   if(!A.length)return;
-  document.getElementById("ll").onclick=function(e){var b=e.target.closest(".item");if(!b)return;st.sel=b.dataset.id;vReg();document.getElementById("rt").focus();};
+  document.getElementById("ll").onclick=function(e){var b=e.target.closest(".item");if(!b)return;if(st.sel!==b.dataset.id){st.rd=null;st.rt=st.ru=st.ro=null;}st.sel=b.dataset.id;vReg();document.getElementById("rt").focus();};
   var l=getLot(st.sel);
-  document.getElementById("rd").onchange=function(e){st.rd=e.target.value;var v=e.target.value||today();document.getElementById("dd").textContent="D"+Dday(l,v);document.getElementById("ddt").textContent="dia de germinação · "+dow(v)+" "+dm(v)+" (D1 = "+dm(l.ino)+")";};
-  document.getElementById("rh").onchange=function(e){st.rh=e.target.value;};
+  function keepForm(){st.rt=document.getElementById("rt").value;st.ru=document.getElementById("ru").value;st.ro=document.getElementById("ro").value;st.rh=document.getElementById("rh").value;}
+  document.getElementById("rd").onchange=function(e){keepForm();st.rd=e.target.value||null;if(!st.rhSet)st.rh=!st.rd||st.rd===today()?now():"";vReg();};
+  view.querySelectorAll("[data-rq]").forEach(function(c){c.onclick=function(){keepForm();st.rd=c.dataset.rq;if(!st.rhSet)st.rh=st.rd===today()?now():"";vReg();var t=document.getElementById("rt");if(t)t.focus();};});
+  document.getElementById("rh").onchange=function(e){st.rh=e.target.value;st.rhSet=true;};
+  ["rt","ru","ro"].forEach(function(k){var el=document.getElementById(k);if(st[k]!=null&&st[k]!==""){el.value=st[k];}});
   var sl=document.getElementById("seel");if(sl)sl.onclick=function(){st.detail=l.id;go("lotes");};
   view.querySelectorAll("[data-tf]").forEach(function(b){b.onclick=function(){var L=fotos(l),i=0;L.some(function(f,k){if(f.d===b.dataset.tf){i=k;return true;}});viewer(l,L,i);};});
   bindPend();onPick("rp",function(ps){ps.forEach(function(p){p.url=URL.createObjectURL(p.th);st.pend.push(p);});bindPend();});
@@ -851,6 +1161,7 @@ function vReg(){
     if(!d){m.innerHTML='<div class="msg err">Informe a data da leitura.</div>';return;}
     if(d<l.ino){m.innerHTML='<div class="msg err">A data é anterior à inoculação ('+dmy(l.ino)+').</div>';return;}
     if(d>today()){m.innerHTML='<div class="msg err">A data da leitura está no futuro.</div>';return;}
+    if(l.transf&&d>l.transf){m.innerHTML='<div class="msg err">O lote foi transferido em '+dmy(l.transf)+'. A data precisa ser até a transferência.</div>';return;}
     var np=st.pend.length,hh=document.getElementById("rh").value||"",oo=document.getElementById("ro").value.trim();
     if(isNaN(t)&&!np){m.innerHTML='<div class="msg err">Digite a temperatura da sala ou adicione uma foto da matriz.</div>';return;}
     if(!isNaN(t)&&(t<0||t>50)){m.innerHTML='<div class="msg err">Temperatura fora do esperado (0 a 50 °C). Confira o valor.</div>';return;}
@@ -859,7 +1170,9 @@ function vReg(){
     (np?addFotos(l,st.pend,d,hh,oo):Promise.resolve(0)).then(function(n){
       st.pend.forEach(function(p){URL.revokeObjectURL(p.url);});st.pend=[];
       toast("Salvo: lote "+l.lote+" · D"+Dday(l,d)+(r?" · "+f1(r.t)+" °C":"")+(n?" · "+n+(n>1?" fotos":" foto"):""));
-      var i=A.indexOf(l);st.sel=A[(i+1)%A.length].id;st.rh=now();vReg();
+      st.rt=st.ru=st.ro=null;st.rhSet=false;
+      if(d!==today()||!open(l)){st.rd=null;st.rh=open(l)?now():"";var mm=missDays(l);if(mm.length){st.rd=mm[mm.length-1];st.rh="";}else if(!open(l)){st.selClosed=null;st.sel=null;st.rh=now();}vReg();return;}
+      var i=A.indexOf(l);st.sel=A[(i+1)%A.length].id;st.rd=null;st.rh=now();vReg();
     }).catch(function(err){btn.disabled=false;btn.textContent="Salvar";m.innerHTML='<div class="msg err">'+(r?"A leitura foi salva, mas a":"A")+' foto não pôde ser guardada neste aparelho ('+esc(err&&err.message||err)+').</div>';});};
 }
 // ---------- tabela ----------
@@ -886,7 +1199,7 @@ function vList(){
   view.querySelectorAll(".item").forEach(function(b){b.onclick=function(){st.detail=b.dataset.id;st.del=null;render();window.scrollTo(0,0);};});
 }
 function pvBox(l){var p=prev(l);
-  if(!p)return '<p class="small muted">Previsão de transferência: não calculada para '+esc(l.cepa)+' (regra do D'+PREV_DIA+' vale para IF, IBCB66, 1420 e TV).</p>';
+  if(!p)return '<p class="small muted">Previsão de transferência: não calculada para '+esc(l.cepa)+' (regra do D'+PREV_DIA+' vale para IF, IBCB66, 1420, MA e TV).</p>';
   var atr=open(l)&&p.d<today(),dif=l.transf?Dday(l,l.transf)-p.D:0;
   return '<div class="dline" style="flex-direction:column;align-items:flex-start;gap:2px;'+(atr?'background:var(--warn-bg)':'')+'"><span class="small muted">Previsão de transferência (D'+PREV_DIA+' em dia útil)</span><b class="num">'+prevTxt(l)+(open(l)?' · '+falta(l):'')+'</b>'+
    (p.moved?'<span class="small muted">O D'+PREV_DIA+' ('+dm(p.d14)+') cai em '+p.why+'; a transferência passa para o próximo dia útil.</span>':'')+
@@ -903,15 +1216,16 @@ function vLot(){
    stats(l,rs)+(rs.length>1?legend(rs)+legendPrev(l)+chart(l,rs):'<p class="muted">'+(rs.length?'Só uma leitura até agora (D'+Dday(l,rs[0].d)+': '+f1(rs[0].t)+' °C).':'Ainda sem leituras. Registre na aba Registrar.')+'</p>')+
    ((nw||fe.length)?'<p class="small muted"><b>No período:</b> '+nw+' dias de sábado/domingo'+(fe.length?' · feriados: '+fe.join(", "):'')+'</p>':'')+
    (l.obs?'<p class="small muted">'+esc(l.obs)+'</p>':'')+
-   (open(l)?'<div class="row2"><button class="btn pri" id="reg" type="button" style="font-size:.95rem;padding:11px" data-need="temp:editar">Registrar leitura</button><button class="btn" id="tr" type="button" data-need="lotes:editar">Registrar transferência</button></div>':'<div class="row2"><button class="btn" id="reab" type="button" data-need="lotes:editar">Reabrir acompanhamento</button><button class="btn" id="ed2" type="button" data-need="lotes:editar">Editar lote</button></div>')+
+   (open(l)?'<div class="row2"><button class="btn pri" id="reg" type="button" style="font-size:.95rem;padding:11px" data-need="temp:editar">Registrar leitura</button><button class="btn" id="tr" type="button" data-need="lotes:editar">Registrar transferência</button></div>':'<button class="btn pri" id="pastreg" type="button" data-need="temp:editar" style="font-size:.95rem;padding:11px">Completar leituras e fotos (até a transferência)</button><div class="row2"><button class="btn" id="reab" type="button" data-need="lotes:editar">Reabrir acompanhamento</button><button class="btn" id="ed2" type="button" data-need="lotes:editar">Editar lote</button></div>')+
    '<div id="trbox"></div>'+(open(l)?'<button class="btn" id="ed" type="button" data-need="lotes:editar">Editar lote</button>':'')+'</div>';
+  h+=posCard(l)+lobsCard(l);
   var fl=fotos(l),pdv=open(l)?today():l.transf;
   h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>Fotos da matriz</h3><span class="small muted">'+fl.length+(fl.length===1?' foto':' fotos')+'</span></div>'+
    (fl.length?'<div class="gal">'+fl.map(function(f,i){return '<button class="ph" type="button" data-fv="'+i+'"><img data-fid="'+f.id+'" alt="Matriz D'+Dday(l,f.d)+'"><span>D'+Dday(l,f.d)+' · '+dm(f.d)+'</span></button>';}).join("")+'</div>':'<p class="small muted">Nenhuma foto da matriz ainda.</p>')+
-   '<div data-need="temp:editar" style="display:flex;flex-direction:column;gap:12px"><div class="row2"><label class="f">Data da foto<input type="date" id="pd" value="'+pdv+'" min="'+l.ino+'" max="'+today()+'"></label><div class="dline" style="align-self:end"><span class="dbig" id="pdd" style="font-size:1.4rem">D'+Dday(l,pdv)+'</span></div></div>'+
+   '<div data-need="temp:editar" style="display:flex;flex-direction:column;gap:12px"><div class="row2"><label class="f">Data da foto<input type="date" id="pd" value="'+pdv+'" min="'+l.ino+'" max="'+(open(l)?today():l.transf)+'"></label><div class="dline" style="align-self:end"><span class="dbig" id="pdd" style="font-size:1.4rem">D'+Dday(l,pdv)+'</span></div></div>'+
    '<label class="f">Observação da foto (opcional)<input id="po" maxlength="160" placeholder="ex.: micélio uniforme, sem contaminação"></label>'+pickBtns("lp")+'</div></div>';
   if(rs.length)h+='<div class="card"><h3>Leituras do lote</h3>'+table(l,rs,true)+'</div>';
-  view.innerHTML=h;hydrate(view);
+  view.innerHTML=h;hydrate(view);bindPos(l);bindLobs(l);
   document.getElementById("pd").onchange=function(e){document.getElementById("pdd").textContent=e.target.value?"D"+Dday(l,e.target.value):"";};
   onPick("lp",function(ps){var d=document.getElementById("pd").value||today();if(d<l.ino){toast("A data da foto é anterior à inoculação.");return;}
     addFotos(l,ps,d,d===today()?now():"",document.getElementById("po").value.trim()).then(function(n){toast(n+(n>1?" fotos salvas":" foto salva")+" · D"+Dday(l,d));vLot();}).catch(function(err){toast("Não foi possível guardar a foto: "+(err&&err.message||err));});});
@@ -919,7 +1233,7 @@ function vLot(){
   view.querySelectorAll("[data-fv]").forEach(function(b){b.onclick=function(){viewer(l,fotos(l),+b.dataset.fv);};});
   document.getElementById("bk").onclick=function(){st.detail=null;render();};
   ["ed","ed2"].forEach(function(id){var b=document.getElementById(id);if(b)b.onclick=function(){st.form=l.id;render();};});
-  var rg=document.getElementById("reg");if(rg)rg.onclick=function(){st.sel=l.id;st.rd=null;go("reg");};
+  var rg=document.getElementById("reg");if(rg)rg.onclick=function(){st.sel=l.id;st.rd=null;st.selClosed=null;go("reg");};var pr=document.getElementById("pastreg");if(pr)pr.onclick=function(){st.sel=l.id;st.selClosed=l.id;st.rd=null;st.rt=st.ru=st.ro=null;st.rh="";go("reg");};
   var tr=document.getElementById("tr");if(tr)tr.onclick=function(){var last=rs.length?rs[rs.length-1].d:l.ino,pp=prev(l);
     document.getElementById("trbox").innerHTML='<div class="card" style="background:var(--sunk)"><label class="f">Data da transferência (fecha o acompanhamento)<input type="date" id="td" value="'+today()+'" min="'+l.ino+'"></label><p class="small muted" id="tdd">D'+Dday(l,today())+(pp?' · previsto: '+prevTxt(l,false):'')+'</p><div class="row2"><button class="btn pri" id="ty" type="button" style="font-size:.95rem;padding:11px">Confirmar transferência</button><button class="btn" id="tn" type="button">Cancelar</button></div><div id="tm"></div></div>';
     document.getElementById("td").onchange=function(e){var v=e.target.value;document.getElementById("tdd").textContent=v?"D"+Dday(l,v)+(v&&!util(v)?" · atenção: "+motivo(v):"")+(pp?" · previsto: "+prevTxt(l,false):""):"";};
@@ -1009,9 +1323,9 @@ function vDados(){
     Object.keys(ds).sort().forEach(function(d){var por={};CHK.forEach(function(i){var c=ckRec(d,i.k);if(c&&c.ok)por[c.por]=1;});
       rows.push([dmy(d),dow(d)].concat(CHK.map(function(i){var c=ckRec(d,i.k);return c&&c.ok?"sim ("+(c.h||"")+")":"não";})).concat([ckDone(d)+"/"+CHK.length,csvq(Object.keys(por).join(", ")),csvq(cobs(d).slice().reverse().map(function(o){return o.txt+" ("+o.por+")";}).join(" | "))]).join(";"));});
     share("checklist-diario-"+stamp+".csv","\ufeff"+rows.join("\r\n"),"text/csv");};
-  document.getElementById("bl").onclick=function(){var rows=[["lote","cepa","linha","sala","inoculacao_D1","previsao_transferencia","dia_previsto","transferencia","dia_transferencia","situacao","n_leituras","n_fotos_matriz","media_C","min_C","max_C","observacao"].join(";")];
+  document.getElementById("bl").onclick=function(){var rows=[["lote","cepa","linha","sala","inoculacao_D1","previsao_transferencia","dia_previsto","transferencia","dia_transferencia","situacao","n_leituras","n_fotos_matriz","media_C","min_C","max_C","pos_germinacao_e_cq","observacao"].join(";")];
     DB.lots.forEach(function(l){var v=reads(l).map(function(r){return +r.t;}),m=v.length?v.reduce(function(a,b){return a+b;},0)/v.length:null;
-      rows.push([csvq(l.lote),csvq(l.cepa),"Linha "+l.linha+" ("+LNAME[l.linha]+")",csvq(l.sala),dmy(l.ino),prev(l)?dmy(prev(l).d):"",prev(l)?"D"+prev(l).D:"",l.transf?dmy(l.transf):"",l.transf?"D"+Dday(l,l.transf):"",open(l)?"em acompanhamento":"encerrado",v.length,fotos(l).length,m==null?"":m.toFixed(1).replace(".",","),v.length?String(Math.min.apply(null,v)).replace(".",","):"",v.length?String(Math.max.apply(null,v)).replace(".",","):"",csvq(l.obs)].join(";"));});
+      rows.push([csvq(l.lote),csvq(l.cepa),"Linha "+l.linha+" ("+LNAME[l.linha]+")",csvq(l.sala),dmy(l.ino),prev(l)?dmy(prev(l).d):"",prev(l)?"D"+prev(l).D:"",l.transf?dmy(l.transf):"",l.transf?"D"+Dday(l,l.transf):"",open(l)?"em acompanhamento":"encerrado",v.length,fotos(l).length,m==null?"":m.toFixed(1).replace(".",","),v.length?String(Math.min.apply(null,v)).replace(".",","):"",v.length?String(Math.max.apply(null,v)).replace(".",","):"",csvq((l.pos||[]).map(function(p){return (p.am||"")+": "+posIda(p)+"; secagem "+nfmt(p.sec_dias)+" dias; umidade do pó "+nfmt(p.umid,"%")+"; contaminantes "+(posCont(p).join(", ")||(p.sem_cont?"nenhum":"-"))+(p.viab!=null&&p.viab!==""?"; viabilidade "+nfmt(p.viab,"%"):"")+(p.vivos!=null?"; conidios viaveis "+sciPdf(p.vivos)+"/g":"")+(p.titulo!=null?"; titulo "+sciPdf(p.titulo)+" UFC/g":"")+(p.cont_obs?"; "+p.cont_obs:"");}).join(" | ")),csvq(l.obs)].join(";"));});
     share("lotes-"+stamp+".csv","﻿"+rows.join("\r\n"),"text/csv");};
   document.getElementById("fi").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var m=document.getElementById("fim");
     try{var x=JSON.parse(rd.result);if(!x.readings||!x.lots)throw 0;var ri={},li={},nr=0,nl=0;DB.readings.forEach(function(r){ri[r.id]=1;});DB.lots.forEach(function(l){li[l.id]=l;});
@@ -1019,14 +1333,14 @@ function vDados(){
       x.readings.forEach(function(r){if(!ri[r.id]){DB.readings.push(r);nr++;}});
       var pi={},npd=0;DB.pedidos=DB.pedidos||[];DB.pedidos.forEach(function(p,k){pi[p.id]=k;});(x.pedidos||[]).forEach(function(p){if(pi[p.id]==null){DB.pedidos.push(p);npd++;}else if((p.up||0)>(DB.pedidos[pi[p.id]].up||0))DB.pedidos[pi[p.id]]=p;});
       var ni={};DB.mobs=DB.mobs||[];DB.mobs.forEach(function(n,k){ni[n.id]=k;});(x.mobs||[]).forEach(function(n){if(ni[n.id]==null)DB.mobs.push(n);else if((n.up||0)>(DB.mobs[ni[n.id]].up||0))DB.mobs[ni[n.id]]=n;});
-      [["chk","chk"],["cobs","cobs"],["users","users"],["conf","conf"]].forEach(function(kk){var K=kk[0],ix={};DB[K]=DB[K]||[];DB[K].forEach(function(c,j){ix[c.id]=j;});(x[K]||[]).forEach(function(c){if(ix[c.id]==null)DB[K].push(c);else if((c.up||0)>(DB[K][ix[c.id]].up||0))DB[K][ix[c.id]]=c;});});
+      [["chk","chk"],["cobs","cobs"],["lobs","lobs"],["users","users"],["conf","conf"]].forEach(function(kk){var K=kk[0],ix={};DB[K]=DB[K]||[];DB[K].forEach(function(c,j){ix[c.id]=j;});(x[K]||[]).forEach(function(c){if(ix[c.id]==null)DB[K].push(c);else if((c.up||0)>(DB[K][ix[c.id]].up||0))DB[K][ix[c.id]]=c;});});
       var fi={};(DB.fotos||[]).forEach(function(f){fi[f.id]=1;});var nf=(x.fotos||[]).filter(function(f){return !fi[f.id]&&x.fotosData&&x.fotosData[f.id];});save();
       m.innerHTML='<div class="msg mid">Carregando fotos…</div>';
       nf.reduce(function(pr,f){return pr.then(function(){var dd=x.fotosData[f.id];return fput({id:f.id,blob:unb64(dd.img),th:unb64(dd.th)}).then(function(){DB.fotos.push({id:f.id,lot:f.lot,d:f.d,h:f.h,o:f.o||""});});});},Promise.resolve())
        .then(function(){save();m.innerHTML='<div class="msg ok">Backup carregado: '+nl+' lotes, '+nr+' leituras, '+nf.length+' fotos e '+npd+' pedidos de materiais novos.</div>';})
        .catch(function(){save();m.innerHTML='<div class="msg err">Lotes e leituras carregados, mas algumas fotos não couberam neste aparelho.</div>';});}catch(err){m.innerHTML='<div class="msg err">Este arquivo não é um backup do app.</div>';}};rd.readAsText(f);};
   document.getElementById("rb").onclick=function(){document.getElementById("rz").innerHTML='<div class="confirm">Apagar tudo o que foi registrado neste celular? <button class="btn sm dan" id="ry" type="button">Apagar</button><button class="btn sm" id="rn" type="button">Cancelar</button></div>';
-    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){if(linked()){fdelIds((DB.fotos||[]).map(function(f){return f.id;})).catch(function(){});DB={v:2,lots:[],readings:[],fotos:[],pedidos:[],mobs:[],chk:[],cobs:[],users:DB.users||[],conf:DB.conf||[],tomb:[]};save({sync:true});SY.et={};SY.full=true;SY.upl={};ssSet();toast("Dados apagados deste celular. Baixando de novo da pasta…");vDados();syncNow();return;}dropFotos(function(){return true;});var keepU=DB.users||[],keepF=DB.conf||[],keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;DB.users=keepU;DB.conf=keepF;save();toast("Dados de temperatura restaurados.");vDados();};};
+    document.getElementById("rn").onclick=vDados;document.getElementById("ry").onclick=function(){if(linked()){fdelIds((DB.fotos||[]).map(function(f){return f.id;})).catch(function(){});DB={v:2,lots:[],readings:[],fotos:[],pedidos:[],mobs:[],chk:[],cobs:[],users:DB.users||[],conf:DB.conf||[],lobs:[],tomb:[]};save({sync:true});SY.et={};SY.full=true;SY.upl={};ssSet();toast("Dados apagados deste celular. Baixando de novo da pasta…");vDados();syncNow();return;}dropFotos(function(){return true;});var keepL=DB.lobs||[],keepU=DB.users||[],keepF=DB.conf||[],keepP=DB.pedidos||[],keepN=DB.mobs||[],keepC=DB.chk||[],keepO=DB.cobs||[];DB=JSON.parse(document.getElementById("seed").textContent);DB.fotos=[];DB.pedidos=keepP;DB.mobs=keepN;DB.chk=keepC;DB.cobs=keepO;DB.users=keepU;DB.conf=keepF;DB.lobs=keepL;save();toast("Dados de temperatura restaurados.");vDados();};};
 }
 load();SNAP=snapTake();stat();
 new MutationObserver(function(){gateEls(view);}).observe(view,{childList:true,subtree:true});
